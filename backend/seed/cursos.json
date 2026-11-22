@@ -1,0 +1,9 @@
+[
+  { "nome": "Engenharia Informática", "escola": "ESTG" },
+  { "nome": "Tecnologia Alimentar e Nutrição", "escola": "ESTG" },
+  { "nome": "Agronomia", "escola": "ESA" },
+  { "nome": "Biotecnologia", "escola": "ESA" },
+  { "nome": "Engenharia do Ambiente e Geoinformática", "escola": "ESA" },
+  { "nome": "Enfermagem", "escola": "ESS" },
+  { "nome": "Animação Desportiva e Turismo Ativo", "escola": "ESDL" }
+]

@@ -1,0 +1,30 @@
+// Escolas do IPVC (sigla → nome).
+const ESCOLAS = {
+  ESA: "Escola Superior Agrária",
+  ESCE: "Escola Superior de Ciências Empresariais",
+  ESDL: "Escola Superior de Desporto e Lazer",
+  ESE: "Escola Superior de Educação",
+  ESS: "Escola Superior de Saúde",
+  ESTG: "Escola Superior de Tecnologia e Gestão",
+};
+
+const SIGLAS_ESCOLAS = Object.keys(ESCOLAS);
+
+const PAPEIS = ["candidato", "mentor", "moderador"];
+
+// Conteúdo que pode ser votado ou denunciado.
+const TIPOS_ALVO = ["Pergunta", "Resposta"];
+
+const ESTADOS_CONTEUDO = ["visivel", "oculta"];
+
+// Email institucional exigido aos mentores.
+const DOMINIO_INSTITUCIONAL = /@ipvc\.pt$/i;
+
+module.exports = {
+  ESCOLAS,
+  SIGLAS_ESCOLAS,
+  PAPEIS,
+  TIPOS_ALVO,
+  ESTADOS_CONTEUDO,
+  DOMINIO_INSTITUCIONAL,
+};
