@@ -1,7 +1,7 @@
 const path = require("path");
 const swaggerJsdoc = require("swagger-jsdoc");
 const { version } = require("../package.json");
-const { SIGLAS_ESCOLAS } = require("../utils/constantes");
+const { SIGLAS_ESCOLAS, MOTIVOS_DENUNCIA } = require("../utils/constantes");
 
 // O glob do swagger-jsdoc não aceita "\" do Windows.
 const ficheirosRotas = path.join(__dirname, "../routes/*.js").replace(/\\/g, "/");
@@ -21,6 +21,8 @@ const especificacao = swaggerJsdoc({
       { name: "Cursos", description: "Cursos do IPVC" },
       { name: "Perguntas", description: "Perguntas dos candidatos sobre cada curso" },
       { name: "Respostas", description: "Respostas e complementos dos mentores" },
+      { name: "Denúncias", description: "Denúncia de perguntas e respostas" },
+      { name: "Moderação", description: "Fila e decisões dos moderadores" },
     ],
     components: {
       securitySchemes: {
@@ -45,6 +47,19 @@ const especificacao = swaggerJsdoc({
           required: true,
           schema: { type: "string", example: "6740b2f0c1a4e2b5d8f3a901" },
         },
+        TipoConteudo: {
+          in: "path",
+          name: "tipo",
+          required: true,
+          schema: { type: "string", enum: ["perguntas", "respostas"] },
+        },
+        IdConteudo: {
+          in: "path",
+          name: "id",
+          required: true,
+          description: "ID da pergunta ou resposta",
+          schema: { type: "string" },
+        },
         IdResposta: {
           in: "path",
           name: "id",
@@ -53,6 +68,12 @@ const especificacao = swaggerJsdoc({
         },
       },
       responses: {
+        DecisaoModeracao: {
+          description: "Decisão aplicada",
+          content: {
+            "application/json": { schema: { $ref: "#/components/schemas/DecisaoModeracao" } },
+          },
+        },
         NaoEncontrado: {
           description: "Não encontrado",
           content: { "application/json": { schema: { $ref: "#/components/schemas/Erro" } } },
@@ -261,6 +282,81 @@ const especificacao = swaggerJsdoc({
           properties: {
             votos: { type: "integer", example: 5 },
             votada: { type: "boolean" },
+          },
+        },
+        DenunciaPedido: {
+          type: "object",
+          required: ["motivo"],
+          properties: {
+            motivo: {
+              type: "string",
+              enum: MOTIVOS_DENUNCIA,
+              description:
+                "dados-pessoais: contactos, moradas ou outros dados que não devem ser públicos",
+            },
+            descricao: { type: "string", maxLength: 500 },
+          },
+        },
+        Denuncia: {
+          type: "object",
+          properties: {
+            _id: { type: "string" },
+            tipoAlvo: { type: "string", enum: ["Pergunta", "Resposta"] },
+            alvo: { type: "string" },
+            motivo: { type: "string", enum: MOTIVOS_DENUNCIA },
+            estado: { type: "string", enum: ["pendente", "aceite", "rejeitada"] },
+            mensagem: { type: "string" },
+          },
+        },
+        FilaModeracao: {
+          type: "object",
+          properties: {
+            itens: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  tipoAlvo: { type: "string", enum: ["Pergunta", "Resposta"] },
+                  alvo: { type: "string" },
+                  numDenuncias: { type: "integer", example: 2 },
+                  motivos: {
+                    type: "object",
+                    additionalProperties: { type: "integer" },
+                    example: { ofensivo: 1, spam: 1 },
+                  },
+                  primeiraDenunciaEm: { type: "string", format: "date-time" },
+                  denuncias: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        _id: { type: "string" },
+                        motivo: { type: "string" },
+                        descricao: { type: "string" },
+                        createdAt: { type: "string", format: "date-time" },
+                      },
+                    },
+                  },
+                  conteudo: {
+                    type: "object",
+                    description: "A pergunta ou resposta denunciada, com o autor (nome e email)",
+                  },
+                },
+              },
+            },
+            pagina: { type: "integer" },
+            limite: { type: "integer" },
+            total: { type: "integer" },
+            totalPaginas: { type: "integer" },
+          },
+        },
+        DecisaoModeracao: {
+          type: "object",
+          properties: {
+            tipoAlvo: { type: "string", enum: ["Pergunta", "Resposta"] },
+            alvo: { type: "string" },
+            estado: { type: "string", enum: ["visivel", "oculta"] },
+            denunciasResolvidas: { type: "integer" },
           },
         },
         Mensagem: {

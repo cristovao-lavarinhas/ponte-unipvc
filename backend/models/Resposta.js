@@ -18,10 +18,14 @@ const respostaSchema = new mongoose.Schema(
 
     votos: { type: Number, default: 0, min: 0 },
     estado: { type: String, enum: ESTADOS_CONTEUDO, default: "visivel" },
+    ocultadaPor: { type: mongoose.Schema.Types.ObjectId, ref: "Utilizador" },
+    ocultadaEm: { type: Date },
   },
   { timestamps: true }
 );
 
 respostaSchema.index({ pergunta: 1, estado: 1, votos: -1 });
+// Lista de conteúdos ocultos (moderação).
+respostaSchema.index({ estado: 1, ocultadaEm: -1 });
 
 module.exports = mongoose.model("Resposta", respostaSchema);

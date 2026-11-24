@@ -1,0 +1,200 @@
+const Denuncia = require("../models/Denuncia");
+const Pergunta = require("../models/Pergunta");
+const Resposta = require("../models/Resposta");
+
+// Nos URLs usa-se o plural ("perguntas", "respostas").
+const TIPOS = {
+  perguntas: { Modelo: Pergunta, tipoAlvo: "Pergunta", nome: "Pergunta" },
+  respostas: { Modelo: Resposta, tipoAlvo: "Resposta", nome: "Resposta" },
+};
+
+// O moderador vê o nome completo dos autores.
+const CAMPOS_AUTOR_MODERACAO = "nome email papel";
+const LIMITE_FILA = 20;
+const LIMITE_OCULTOS = 50;
+
+function paginaValida(valor) {
+  if (valor === undefined) return 1;
+  const n = Number(valor);
+  return Number.isInteger(n) && n >= 1 ? n : null;
+}
+
+async function carregarConteudos(tipoAlvo, ids) {
+  if (ids.length === 0) return new Map();
+  const consulta =
+    tipoAlvo === "Pergunta"
+      ? Pergunta.find({ _id: { $in: ids } })
+          .select("titulo texto curso autor votos numRespostas estado createdAt")
+          .populate("curso", "nome slug")
+      : Resposta.find({ _id: { $in: ids } })
+          .select("texto pergunta autor complementoDe votos estado createdAt")
+          .populate("pergunta", "titulo curso");
+  const docs = await consulta.populate("autor", CAMPOS_AUTOR_MODERACAO).lean();
+  return new Map(docs.map((d) => [String(d._id), d]));
+}
+
+// GET /api/moderacao/fila?pagina=1
+// Conteúdos com denúncias pendentes, agrupados por conteúdo, os mais antigos primeiro.
+async function fila(req, res) {
+  const pagina = paginaValida(req.query.pagina);
+  if (!pagina) return res.status(400).json({ erro: "Página inválida" });
+
+  const pendentes = await Denuncia.find({ estado: "pendente" })
+    .sort({ createdAt: 1 })
+    .select("tipoAlvo alvo motivo descricao createdAt")
+    .lean();
+
+  const grupos = new Map();
+  for (const d of pendentes) {
+    const chave = `${d.tipoAlvo}:${d.alvo}`;
+    if (!grupos.has(chave)) {
+      grupos.set(chave, {
+        tipoAlvo: d.tipoAlvo,
+        alvo: d.alvo,
+        numDenuncias: 0,
+        motivos: {},
+        primeiraDenunciaEm: d.createdAt,
+        denuncias: [],
+      });
+    }
+    const g = grupos.get(chave);
+    g.numDenuncias++;
+    g.motivos[d.motivo] = (g.motivos[d.motivo] || 0) + 1;
+    g.denuncias.push({ _id: d._id, motivo: d.motivo, descricao: d.descricao, createdAt: d.createdAt });
+  }
+
+  const todos = [...grupos.values()];
+  const itens = todos.slice((pagina - 1) * LIMITE_FILA, pagina * LIMITE_FILA);
+
+  const [perguntas, respostas] = await Promise.all([
+    carregarConteudos("Pergunta", itens.filter((i) => i.tipoAlvo === "Pergunta").map((i) => i.alvo)),
+    carregarConteudos("Resposta", itens.filter((i) => i.tipoAlvo === "Resposta").map((i) => i.alvo)),
+  ]);
+
+  res.json({
+    itens: itens.map((i) => ({
+      ...i,
+      conteudo: (i.tipoAlvo === "Pergunta" ? perguntas : respostas).get(String(i.alvo)) || null,
+    })),
+    pagina,
+    limite: LIMITE_FILA,
+    total: todos.length,
+    totalPaginas: Math.ceil(todos.length / LIMITE_FILA),
+  });
+}
+
+// Marca como resolvidas as denúncias pendentes de um conteúdo.
+async function resolverDenuncias(tipoAlvo, alvo, estado, moderador) {
+  const { modifiedCount } = await Denuncia.updateMany(
+    { tipoAlvo, alvo, estado: "pendente" },
+    { $set: { estado, moderador: moderador._id, resolvidaEm: new Date() } }
+  );
+  return modifiedCount;
+}
+
+// Mantém o contador de respostas da pergunta certo quando uma resposta principal
+// é ocultada (-1) ou reposta (+1).
+async function ajustarContador(resposta, delta) {
+  if (resposta.complementoDe) return;
+  const filtro = { _id: resposta.pergunta };
+  if (delta < 0) filtro.numRespostas = { $gt: 0 };
+  await Pergunta.updateOne(filtro, { $inc: { numRespostas: delta } });
+}
+
+function tipoDoPedido(req, res) {
+  const cfg = TIPOS[req.params.tipo];
+  if (!cfg) res.status(404).json({ erro: `Tipo de conteúdo inválido: ${req.params.tipo}` });
+  return cfg;
+}
+
+// POST /api/moderacao/:tipo/:id/ocultar — aceita as denúncias e esconde o conteúdo.
+async function ocultar(req, res) {
+  const cfg = tipoDoPedido(req, res);
+  if (!cfg) return;
+
+  const doc = await cfg.Modelo.findOneAndUpdate(
+    { _id: req.params.id, estado: "visivel" },
+    { $set: { estado: "oculta", ocultadaPor: req.utilizador._id, ocultadaEm: new Date() } },
+    { returnDocument: "after" }
+  ).lean();
+
+  if (!doc) {
+    const existe = await cfg.Modelo.exists({ _id: req.params.id });
+    return existe
+      ? res.status(409).json({ erro: `${cfg.nome} já está oculta` })
+      : res.status(404).json({ erro: `${cfg.nome} não encontrada` });
+  }
+
+  if (cfg.tipoAlvo === "Resposta") await ajustarContador(doc, -1);
+  const resolvidas = await resolverDenuncias(cfg.tipoAlvo, doc._id, "aceite", req.utilizador);
+
+  res.json({ tipoAlvo: cfg.tipoAlvo, alvo: doc._id, estado: doc.estado, denunciasResolvidas: resolvidas });
+}
+
+// POST /api/moderacao/:tipo/:id/manter — rejeita as denúncias; o conteúdo fica visível.
+async function manter(req, res) {
+  const cfg = tipoDoPedido(req, res);
+  if (!cfg) return;
+
+  const doc = await cfg.Modelo.findById(req.params.id).select("estado").lean();
+  if (!doc) return res.status(404).json({ erro: `${cfg.nome} não encontrada` });
+  if (doc.estado !== "visivel") {
+    return res.status(409).json({ erro: `${cfg.nome} está oculta; para a mostrar usa "repor"` });
+  }
+
+  const resolvidas = await resolverDenuncias(cfg.tipoAlvo, doc._id, "rejeitada", req.utilizador);
+  if (resolvidas === 0) {
+    return res.status(404).json({ erro: "Não há denúncias pendentes sobre este conteúdo" });
+  }
+
+  res.json({ tipoAlvo: cfg.tipoAlvo, alvo: doc._id, estado: doc.estado, denunciasResolvidas: resolvidas });
+}
+
+// POST /api/moderacao/:tipo/:id/repor — volta a mostrar um conteúdo ocultado.
+async function repor(req, res) {
+  const cfg = tipoDoPedido(req, res);
+  if (!cfg) return;
+
+  const doc = await cfg.Modelo.findOneAndUpdate(
+    { _id: req.params.id, estado: "oculta" },
+    { $set: { estado: "visivel" }, $unset: { ocultadaPor: 1, ocultadaEm: 1 } },
+    { returnDocument: "after" }
+  ).lean();
+
+  if (!doc) {
+    const existe = await cfg.Modelo.exists({ _id: req.params.id });
+    return existe
+      ? res.status(409).json({ erro: `${cfg.nome} já está visível` })
+      : res.status(404).json({ erro: `${cfg.nome} não encontrada` });
+  }
+
+  if (cfg.tipoAlvo === "Resposta") await ajustarContador(doc, +1);
+
+  res.json({ tipoAlvo: cfg.tipoAlvo, alvo: doc._id, estado: doc.estado, denunciasResolvidas: 0 });
+}
+
+// GET /api/moderacao/ocultos — últimos conteúdos ocultados (para poder repor).
+async function ocultos(req, res) {
+  const [perguntas, respostas] = await Promise.all([
+    Pergunta.find({ estado: "oculta" })
+      .sort({ ocultadaEm: -1 })
+      .limit(LIMITE_OCULTOS)
+      .select("titulo texto curso autor ocultadaPor ocultadaEm createdAt")
+      .populate("curso", "nome slug")
+      .populate("autor", CAMPOS_AUTOR_MODERACAO)
+      .populate("ocultadaPor", "nome")
+      .lean(),
+    Resposta.find({ estado: "oculta" })
+      .sort({ ocultadaEm: -1 })
+      .limit(LIMITE_OCULTOS)
+      .select("texto pergunta autor complementoDe ocultadaPor ocultadaEm createdAt")
+      .populate("pergunta", "titulo")
+      .populate("autor", CAMPOS_AUTOR_MODERACAO)
+      .populate("ocultadaPor", "nome")
+      .lean(),
+  ]);
+
+  res.json({ perguntas, respostas });
+}
+
+module.exports = { fila, ocultar, manter, repor, ocultos };
