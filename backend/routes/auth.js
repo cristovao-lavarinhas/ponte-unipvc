@@ -2,14 +2,14 @@ const express = require("express");
 const { rateLimit, ipKeyGenerator } = require("express-rate-limit");
 const auth = require("../controllers/authController");
 const { autenticar } = require("../middleware/autenticacao");
+const { opcoesLimite: opcoesBase, limitePorUtilizador } = require("../middleware/limites");
 
 const router = express.Router();
 
 // Limites contra força bruta e abuso. Os valores têm em conta que uma turma inteira
 // na rede do IPVC aparece com o mesmo IP público.
 const opcoesLimite = {
-  standardHeaders: "draft-8",
-  legacyHeaders: false,
+  ...opcoesBase,
   message: { erro: "Demasiadas tentativas. Tenta novamente daqui a alguns minutos." },
 };
 
@@ -28,12 +28,11 @@ const limiteLogin = rateLimit({
 // Registo: 50 contas por IP por hora.
 const limiteRegisto = rateLimit({ ...opcoesLimite, windowMs: 60 * 60 * 1000, limit: 50 });
 
-// Reenvio do link: 5 por utilizador em 15 minutos (usar depois de autenticar).
-const limiteReenvio = rateLimit({
-  ...opcoesLimite,
+// Reenvio do link: 5 por utilizador em 15 minutos.
+const limiteReenvio = limitePorUtilizador({
   windowMs: 15 * 60 * 1000,
   limit: 5,
-  keyGenerator: (req) => String(req.utilizador._id),
+  mensagem: opcoesLimite.message.erro,
 });
 
 /**

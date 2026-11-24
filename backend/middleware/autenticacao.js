@@ -1,27 +1,46 @@
 const Utilizador = require("../models/Utilizador");
 const { verificarJwt } = require("../utils/jwt");
 
-// Exige "Authorization: Bearer <token>" válido e coloca o utilizador em req.utilizador.
-async function autenticar(req, res, next) {
-  const [tipo, token] = (req.headers.authorization || "").split(" ");
-  if (tipo !== "Bearer" || !token) {
-    return res.status(401).json({ erro: "É preciso iniciar sessão" });
-  }
+const SESSAO_INVALIDA = "Sessão inválida ou expirada";
+
+// Devolve { utilizador } se houver token válido, { erro } se o token for inválido,
+// ou {} se o pedido não trouxer token.
+async function lerSessao(req) {
+  const cabecalho = req.headers.authorization;
+  if (!cabecalho) return {};
+
+  const [tipo, token] = cabecalho.split(" ");
+  if (tipo !== "Bearer" || !token) return { erro: SESSAO_INVALIDA };
 
   let payload;
   try {
     payload = verificarJwt(token);
   } catch {
-    return res.status(401).json({ erro: "Sessão inválida ou expirada" });
+    return { erro: SESSAO_INVALIDA };
   }
 
   // Lê da base de dados para apanhar mudanças de papel ou contas apagadas.
   const utilizador = await Utilizador.findById(payload.sub);
-  if (!utilizador) {
-    return res.status(401).json({ erro: "Sessão inválida ou expirada" });
-  }
+  return utilizador ? { utilizador } : { erro: SESSAO_INVALIDA };
+}
+
+// Exige "Authorization: Bearer <token>" válido e coloca o utilizador em req.utilizador.
+async function autenticar(req, res, next) {
+  const { utilizador, erro } = await lerSessao(req);
+  if (erro) return res.status(401).json({ erro });
+  if (!utilizador) return res.status(401).json({ erro: "É preciso iniciar sessão" });
 
   req.utilizador = utilizador;
+  next();
+}
+
+// Para rotas públicas que mostram mais informação a quem tem sessão
+// (ex.: se já votou). Sem token segue como anónimo; com token inválido dá 401.
+async function autenticacaoOpcional(req, res, next) {
+  const { utilizador, erro } = await lerSessao(req);
+  if (erro) return res.status(401).json({ erro });
+
+  req.utilizador = utilizador || null;
   next();
 }
 
@@ -43,4 +62,4 @@ function exigirEmailVerificado(req, res, next) {
   next();
 }
 
-module.exports = { autenticar, exigirPapel, exigirEmailVerificado };
+module.exports = { autenticar, autenticacaoOpcional, exigirPapel, exigirEmailVerificado };
