@@ -17,6 +17,8 @@ const TIPOS_ALVO = ["Pergunta", "Resposta"];
 
 const ESTADOS_CONTEUDO = ["visivel", "oculta"];
 
+const MOTIVOS_DENUNCIA = ["spam", "ofensivo", "dados-pessoais", "informacao-falsa", "outro"];
+
 // Email institucional exigido aos mentores.
 const DOMINIO_INSTITUCIONAL = /@ipvc\.pt$/i;
 
@@ -26,5 +28,6 @@ module.exports = {
   PAPEIS,
   TIPOS_ALVO,
   ESTADOS_CONTEUDO,
+  MOTIVOS_DENUNCIA,
   DOMINIO_INSTITUCIONAL,
 };

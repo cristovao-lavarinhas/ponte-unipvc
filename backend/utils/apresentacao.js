@@ -14,7 +14,7 @@ function autorPublico(autor) {
 
 // Pergunta sem dados internos (lista de seguidores, estado).
 function perguntaPublica(p, { votadas, utilizador } = {}) {
-  const { seguidores, estado, ...resto } = p;
+  const { seguidores, estado, ocultadaPor, ocultadaEm, ...resto } = p;
   const resultado = { ...resto, autor: autorPublico(p.autor) };
   if (utilizador) {
     resultado.votada = votadas.has(String(p._id));
@@ -26,7 +26,7 @@ function perguntaPublica(p, { votadas, utilizador } = {}) {
 }
 
 function respostaPublica(r, { votadas, utilizador } = {}) {
-  const { estado, ...resto } = r;
+  const { estado, ocultadaPor, ocultadaEm, ...resto } = r;
   const resultado = { ...resto, autor: autorPublico(r.autor) };
   if (utilizador) resultado.votada = votadas.has(String(r._id));
   return resultado;

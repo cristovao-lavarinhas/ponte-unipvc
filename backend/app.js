@@ -7,6 +7,7 @@ const rotasAuth = require("./routes/auth");
 const rotasCursos = require("./routes/cursos");
 const rotasPerguntas = require("./routes/perguntas");
 const rotasRespostas = require("./routes/respostas");
+const rotasModeracao = require("./routes/moderacao");
 const { naoEncontrado, tratarErros } = require("./middleware/erros");
 
 const app = express();
@@ -34,6 +35,7 @@ app.use("/api/auth", rotasAuth);
 app.use("/api/cursos", rotasCursos);
 app.use("/api/perguntas", rotasPerguntas);
 app.use("/api/respostas", rotasRespostas);
+app.use("/api/moderacao", rotasModeracao);
 
 app.use(naoEncontrado);
 app.use(tratarErros);

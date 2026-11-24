@@ -1,6 +1,8 @@
 const express = require("express");
 const perguntas = require("../controllers/perguntasController");
 const { criarResposta } = require("../controllers/respostasController");
+const { criarHandlerDenuncia } = require("../controllers/denunciasController");
+const Pergunta = require("../models/Pergunta");
 const {
   autenticar,
   autenticacaoOpcional,
@@ -171,5 +173,59 @@ router.delete("/:id/seguir", autenticar, perguntas.deixarDeSeguirPergunta);
  */
 router.post("/:id/voto", autenticar, perguntas.votarPergunta);
 router.delete("/:id/voto", autenticar, perguntas.retirarVotoPergunta);
+
+/**
+ * @openapi
+ * /api/perguntas/{id}/denuncias:
+ *   post:
+ *     tags: [Denúncias]
+ *     summary: Denuncia uma pergunta
+ *     description: |
+ *       Qualquer utilizador com sessão (máx. 20 por hora). Não se pode denunciar o que se
+ *       escreveu nem ter duas denúncias pendentes sobre o mesmo conteúdo.
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/IdPergunta'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/DenunciaPedido'
+ *     responses:
+ *       201:
+ *         description: Denúncia registada
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Denuncia'
+ *       400:
+ *         $ref: '#/components/responses/DadosInvalidos'
+ *       401:
+ *         $ref: '#/components/responses/NaoAutenticado'
+ *       403:
+ *         $ref: '#/components/responses/SemPermissao'
+ *       404:
+ *         $ref: '#/components/responses/NaoEncontrado'
+ *       409:
+ *         description: Já existe uma denúncia pendente deste utilizador
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Erro'
+ *       429:
+ *         $ref: '#/components/responses/DemasiadasTentativas'
+ */
+router.post(
+  "/:id/denuncias",
+  autenticar,
+  limitePorUtilizador({
+    windowMs: 60 * 60 * 1000,
+    limit: 20,
+    mensagem: "Fizeste muitas denúncias na última hora. Tenta mais tarde.",
+  }),
+  criarHandlerDenuncia(Pergunta, "Pergunta", "Pergunta")
+);
 
 module.exports = router;

@@ -27,6 +27,8 @@ const perguntaSchema = new mongoose.Schema(
 
     // "oculta" quando um moderador aceita uma denúncia.
     estado: { type: String, enum: ESTADOS_CONTEUDO, default: "visivel" },
+    ocultadaPor: { type: mongoose.Schema.Types.ObjectId, ref: "Utilizador" },
+    ocultadaEm: { type: Date },
   },
   { timestamps: true }
 );
@@ -34,5 +36,7 @@ const perguntaSchema = new mongoose.Schema(
 // Página do curso: mais votadas e mais recentes.
 perguntaSchema.index({ curso: 1, estado: 1, votos: -1, createdAt: -1 });
 perguntaSchema.index({ curso: 1, estado: 1, createdAt: -1 });
+// Lista de conteúdos ocultos (moderação).
+perguntaSchema.index({ estado: 1, ocultadaEm: -1 });
 
 module.exports = mongoose.model("Pergunta", perguntaSchema);
