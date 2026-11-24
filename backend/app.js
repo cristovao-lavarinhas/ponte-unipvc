@@ -3,10 +3,14 @@ const cors = require("cors");
 const swaggerUi = require("swagger-ui-express");
 
 const especificacaoSwagger = require("./config/swagger");
+const rotasAuth = require("./routes/auth");
 const rotasCursos = require("./routes/cursos");
 const { naoEncontrado, tratarErros } = require("./middleware/erros");
 
 const app = express();
+
+// No Render a API está atrás de um proxy; sem isto o limite de tentativas veria sempre o mesmo IP.
+if (process.env.RENDER) app.set("trust proxy", 1);
 
 app.use(cors());
 app.use(express.json());
@@ -24,6 +28,7 @@ app.get("/api/docs.json", (req, res) => res.json(especificacaoSwagger));
 app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(especificacaoSwagger));
 
 // Rotas da API
+app.use("/api/auth", rotasAuth);
 app.use("/api/cursos", rotasCursos);
 
 app.use(naoEncontrado);
