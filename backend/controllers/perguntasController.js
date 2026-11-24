@@ -3,6 +3,7 @@ const Pergunta = require("../models/Pergunta");
 const Resposta = require("../models/Resposta");
 const { idsVotados, criarHandlersVoto } = require("./votosController");
 const { CAMPOS_AUTOR, perguntaPublica, respostaPublica } = require("../utils/apresentacao");
+const eventos = require("../tempo-real/eventos");
 
 const ORDENACOES = {
   votos: { votos: -1, createdAt: -1 },
@@ -87,7 +88,12 @@ async function criarPergunta(req, res) {
   });
 
   await pergunta.populate("autor", CAMPOS_AUTOR);
-  const resultado = perguntaPublica(pergunta.toJSON(), { votadas: new Set(), utilizador: autor });
+  const dados = pergunta.toJSON();
+
+  // Para os outros (página do curso e mentores) vai sem os campos pessoais votada/seguida.
+  eventos.perguntaCriada({ pergunta: perguntaPublica(dados), curso, autorId: autor._id });
+
+  const resultado = perguntaPublica(dados, { votadas: new Set(), utilizador: autor });
   res.status(201).json({ ...resultado, curso });
 }
 
