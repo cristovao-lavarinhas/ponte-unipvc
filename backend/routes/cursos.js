@@ -12,7 +12,9 @@ const router = express.Router();
  *   get:
  *     tags: [Cursos]
  *     summary: Lista os cursos ativos
- *     description: Devolve os cursos ordenados por nome. Pode ser filtrado por escola.
+ *     description: |
+ *       Devolve os cursos ordenados por nome, com o número de perguntas e de mentores.
+ *       Pode ser filtrado por escola.
  *     parameters:
  *       - in: query
  *         name: escola
@@ -28,7 +30,12 @@ const router = express.Router();
  *             schema:
  *               type: array
  *               items:
- *                 $ref: '#/components/schemas/Curso'
+ *                 allOf:
+ *                   - $ref: '#/components/schemas/Curso'
+ *                   - type: object
+ *                     properties:
+ *                       estatisticas:
+ *                         $ref: '#/components/schemas/Estatisticas'
  *       400:
  *         description: Escola inválida
  *         content:

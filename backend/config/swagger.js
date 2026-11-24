@@ -379,17 +379,30 @@ const especificacao = swaggerJsdoc({
             descricao: { type: "string" },
           },
         },
+        Estatisticas: {
+          type: "object",
+          properties: {
+            perguntas: { type: "integer", example: 12, description: "Perguntas visíveis" },
+            mentores: { type: "integer", example: 3, description: "Mentores com email confirmado" },
+          },
+        },
         CursoDetalhe: {
           allOf: [
             { $ref: "#/components/schemas/Curso" },
             {
               type: "object",
               properties: {
-                estatisticas: {
-                  type: "object",
-                  properties: {
-                    perguntas: { type: "integer", example: 0 },
-                    mentores: { type: "integer", example: 0 },
+                estatisticas: { $ref: "#/components/schemas/Estatisticas" },
+                mentores: {
+                  type: "array",
+                  description: "Mentores com email confirmado do curso",
+                  items: {
+                    type: "object",
+                    properties: {
+                      _id: { type: "string" },
+                      nome: { type: "string", example: "Rui Silva" },
+                      anoCurricular: { type: "integer", example: 3 },
+                    },
                   },
                 },
               },
