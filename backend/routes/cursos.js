@@ -1,5 +1,8 @@
 const express = require("express");
 const { listarCursos, obterCurso } = require("../controllers/cursosController");
+const { listarPerguntasDoCurso, criarPergunta } = require("../controllers/perguntasController");
+const { autenticar, autenticacaoOpcional } = require("../middleware/autenticacao");
+const { limitePorUtilizador } = require("../middleware/limites");
 
 const router = express.Router();
 
@@ -65,5 +68,87 @@ router.get("/", listarCursos);
  *               $ref: '#/components/schemas/Erro'
  */
 router.get("/:slug", obterCurso);
+
+/**
+ * @openapi
+ * /api/cursos/{slug}/perguntas:
+ *   get:
+ *     tags: [Perguntas]
+ *     summary: Lista as perguntas de um curso
+ *     description: |
+ *       Pública. Com sessão iniciada, cada pergunta indica também se o utilizador
+ *       já votou (`votada`) e se a segue (`seguida`).
+ *     security:
+ *       - {}
+ *       - bearerAuth: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/SlugCurso'
+ *       - in: query
+ *         name: ordem
+ *         schema: { type: string, enum: [votos, recentes], default: votos }
+ *       - in: query
+ *         name: semResposta
+ *         description: Só perguntas ainda sem resposta (útil para mentores)
+ *         schema: { type: boolean, default: false }
+ *       - in: query
+ *         name: pagina
+ *         schema: { type: integer, minimum: 1, default: 1 }
+ *       - in: query
+ *         name: limite
+ *         schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+ *     responses:
+ *       200:
+ *         description: Página de perguntas
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ListaPerguntas'
+ *       400:
+ *         $ref: '#/components/responses/DadosInvalidos'
+ *       401:
+ *         $ref: '#/components/responses/NaoAutenticado'
+ *       404:
+ *         $ref: '#/components/responses/NaoEncontrado'
+ *   post:
+ *     tags: [Perguntas]
+ *     summary: Faz uma pergunta sobre o curso
+ *     description: Qualquer utilizador com sessão. Quem pergunta passa a seguir a pergunta.
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/SlugCurso'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/PerguntaPedido'
+ *     responses:
+ *       201:
+ *         description: Pergunta criada
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Pergunta'
+ *       400:
+ *         $ref: '#/components/responses/DadosInvalidos'
+ *       401:
+ *         $ref: '#/components/responses/NaoAutenticado'
+ *       404:
+ *         $ref: '#/components/responses/NaoEncontrado'
+ *       429:
+ *         $ref: '#/components/responses/DemasiadasTentativas'
+ */
+router.get("/:slug/perguntas", autenticacaoOpcional, listarPerguntasDoCurso);
+router.post(
+  "/:slug/perguntas",
+  autenticar,
+  limitePorUtilizador({
+    windowMs: 60 * 60 * 1000,
+    limit: 10,
+    mensagem: "Fizeste muitas perguntas na última hora. Tenta mais tarde.",
+  }),
+  criarPergunta
+);
 
 module.exports = router;

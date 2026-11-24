@@ -5,8 +5,18 @@ const perguntaSchema = new mongoose.Schema(
   {
     curso: { type: mongoose.Schema.Types.ObjectId, ref: "Curso", required: true },
     autor: { type: mongoose.Schema.Types.ObjectId, ref: "Utilizador", required: true },
-    titulo: { type: String, required: true, trim: true, minlength: 10, maxlength: 150 },
-    texto: { type: String, trim: true, maxlength: 2000 },
+    titulo: {
+      type: String,
+      required: [true, "O título é obrigatório"],
+      trim: true,
+      minlength: [10, "O título tem de ter pelo menos 10 caracteres"],
+      maxlength: [150, "O título não pode ter mais de 150 caracteres"],
+    },
+    texto: {
+      type: String,
+      trim: true,
+      maxlength: [2000, "O texto não pode ter mais de 2000 caracteres"],
+    },
 
     // Contadores guardados no documento para ordenar sem agregações.
     votos: { type: Number, default: 0, min: 0 },
@@ -21,7 +31,8 @@ const perguntaSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Página do curso: perguntas visíveis, mais votadas primeiro.
+// Página do curso: mais votadas e mais recentes.
 perguntaSchema.index({ curso: 1, estado: 1, votos: -1, createdAt: -1 });
+perguntaSchema.index({ curso: 1, estado: 1, createdAt: -1 });
 
 module.exports = mongoose.model("Pergunta", perguntaSchema);

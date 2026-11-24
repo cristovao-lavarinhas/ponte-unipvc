@@ -5,6 +5,8 @@ const swaggerUi = require("swagger-ui-express");
 const especificacaoSwagger = require("./config/swagger");
 const rotasAuth = require("./routes/auth");
 const rotasCursos = require("./routes/cursos");
+const rotasPerguntas = require("./routes/perguntas");
+const rotasRespostas = require("./routes/respostas");
 const { naoEncontrado, tratarErros } = require("./middleware/erros");
 
 const app = express();
@@ -30,6 +32,8 @@ app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(especificacaoSwagger));
 // Rotas da API
 app.use("/api/auth", rotasAuth);
 app.use("/api/cursos", rotasCursos);
+app.use("/api/perguntas", rotasPerguntas);
+app.use("/api/respostas", rotasRespostas);
 
 app.use(naoEncontrado);
 app.use(tratarErros);

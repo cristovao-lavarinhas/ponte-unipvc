@@ -19,6 +19,8 @@ const especificacao = swaggerJsdoc({
     tags: [
       { name: "Autenticação", description: "Registo, sessão e confirmação de email" },
       { name: "Cursos", description: "Cursos do IPVC" },
+      { name: "Perguntas", description: "Perguntas dos candidatos sobre cada curso" },
+      { name: "Respostas", description: "Respostas e complementos dos mentores" },
     ],
     components: {
       securitySchemes: {
@@ -29,7 +31,44 @@ const especificacao = swaggerJsdoc({
           description: "Token devolvido pelo registo ou pelo login",
         },
       },
+      parameters: {
+        SlugCurso: {
+          in: "path",
+          name: "slug",
+          required: true,
+          description: "Identificador do curso no URL",
+          schema: { type: "string", example: "engenharia-informatica" },
+        },
+        IdPergunta: {
+          in: "path",
+          name: "id",
+          required: true,
+          schema: { type: "string", example: "6740b2f0c1a4e2b5d8f3a901" },
+        },
+        IdResposta: {
+          in: "path",
+          name: "id",
+          required: true,
+          schema: { type: "string", example: "6740b2f0c1a4e2b5d8f3a902" },
+        },
+      },
       responses: {
+        NaoEncontrado: {
+          description: "Não encontrado",
+          content: { "application/json": { schema: { $ref: "#/components/schemas/Erro" } } },
+        },
+        JaVotou: {
+          description: "O utilizador já tinha votado",
+          content: { "application/json": { schema: { $ref: "#/components/schemas/Erro" } } },
+        },
+        VotoRegistado: {
+          description: "Voto registado",
+          content: { "application/json": { schema: { $ref: "#/components/schemas/EstadoVoto" } } },
+        },
+        VotoRetirado: {
+          description: "Voto retirado",
+          content: { "application/json": { schema: { $ref: "#/components/schemas/EstadoVoto" } } },
+        },
         DadosInvalidos: {
           description: "Dados inválidos",
           content: { "application/json": { schema: { $ref: "#/components/schemas/Erro" } } },
@@ -102,6 +141,126 @@ const especificacao = swaggerJsdoc({
               type: "string",
               description: "Só em desenvolvimento (MOSTRAR_LINK_VERIFICACAO=true)",
             },
+          },
+        },
+        AutorPublico: {
+          type: "object",
+          description: "Dos candidatos mostra-se só o primeiro nome",
+          properties: {
+            _id: { type: "string" },
+            nome: { type: "string", example: "Rui Silva" },
+            papel: { type: "string", enum: ["candidato", "mentor", "moderador"] },
+            anoCurricular: { type: "integer", description: "Só mentores", example: 3 },
+          },
+        },
+        Pergunta: {
+          type: "object",
+          properties: {
+            _id: { type: "string" },
+            titulo: { type: "string", example: "O primeiro ano tem muita matemática?" },
+            texto: { type: "string" },
+            autor: { $ref: "#/components/schemas/AutorPublico" },
+            votos: { type: "integer", example: 4 },
+            numRespostas: { type: "integer", example: 2 },
+            createdAt: { type: "string", format: "date-time" },
+            updatedAt: { type: "string", format: "date-time" },
+            votada: { type: "boolean", description: "Só com sessão iniciada" },
+            seguida: { type: "boolean", description: "Só com sessão iniciada" },
+          },
+        },
+        ListaPerguntas: {
+          type: "object",
+          properties: {
+            curso: { $ref: "#/components/schemas/Curso" },
+            perguntas: { type: "array", items: { $ref: "#/components/schemas/Pergunta" } },
+            pagina: { type: "integer", example: 1 },
+            limite: { type: "integer", example: 20 },
+            total: { type: "integer", example: 1 },
+            totalPaginas: { type: "integer", example: 1 },
+          },
+        },
+        Resposta: {
+          type: "object",
+          properties: {
+            _id: { type: "string" },
+            texto: { type: "string", example: "Tem duas cadeiras de matemática no 1.º semestre..." },
+            autor: { $ref: "#/components/schemas/AutorPublico" },
+            complementoDe: { type: "string", nullable: true },
+            votos: { type: "integer", example: 3 },
+            createdAt: { type: "string", format: "date-time" },
+            updatedAt: { type: "string", format: "date-time" },
+            votada: { type: "boolean", description: "Só com sessão iniciada" },
+          },
+        },
+        PerguntaDetalhe: {
+          allOf: [
+            { $ref: "#/components/schemas/Pergunta" },
+            {
+              type: "object",
+              properties: {
+                curso: {
+                  type: "object",
+                  properties: {
+                    _id: { type: "string" },
+                    nome: { type: "string" },
+                    slug: { type: "string" },
+                    escola: { $ref: "#/components/schemas/Escola" },
+                  },
+                },
+                respostas: {
+                  type: "array",
+                  items: {
+                    allOf: [
+                      { $ref: "#/components/schemas/Resposta" },
+                      {
+                        type: "object",
+                        properties: {
+                          complementos: {
+                            type: "array",
+                            items: { $ref: "#/components/schemas/Resposta" },
+                          },
+                        },
+                      },
+                    ],
+                  },
+                },
+              },
+            },
+          ],
+        },
+        PerguntaPedido: {
+          type: "object",
+          required: ["titulo"],
+          properties: {
+            titulo: {
+              type: "string",
+              minLength: 10,
+              maxLength: 150,
+              example: "O primeiro ano tem muita matemática?",
+            },
+            texto: {
+              type: "string",
+              maxLength: 2000,
+              example: "Venho de Humanidades e tenho receio das cadeiras de matemática.",
+            },
+          },
+        },
+        RespostaPedido: {
+          type: "object",
+          required: ["texto"],
+          properties: {
+            texto: { type: "string", maxLength: 3000 },
+            complementoDe: {
+              type: "string",
+              description: "ID de uma resposta principal da mesma pergunta",
+            },
+          },
+        },
+        EstadoVoto: {
+          type: "object",
+          properties: {
+            votos: { type: "integer", example: 5 },
+            votada: { type: "boolean" },
           },
         },
         Mensagem: {
