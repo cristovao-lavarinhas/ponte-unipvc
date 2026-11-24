@@ -16,9 +16,98 @@ const especificacao = swaggerJsdoc({
         "API da Ponte UNIPVC: perguntas e respostas entre candidatos ao ensino superior e alunos do IPVC.",
     },
     servers: [{ url: "/", description: "Servidor atual" }],
-    tags: [{ name: "Cursos", description: "Cursos do IPVC" }],
+    tags: [
+      { name: "Autenticação", description: "Registo, sessão e confirmação de email" },
+      { name: "Cursos", description: "Cursos do IPVC" },
+    ],
     components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: "http",
+          scheme: "bearer",
+          bearerFormat: "JWT",
+          description: "Token devolvido pelo registo ou pelo login",
+        },
+      },
+      responses: {
+        DadosInvalidos: {
+          description: "Dados inválidos",
+          content: { "application/json": { schema: { $ref: "#/components/schemas/Erro" } } },
+        },
+        NaoAutenticado: {
+          description: "Sessão em falta, inválida ou expirada",
+          content: { "application/json": { schema: { $ref: "#/components/schemas/Erro" } } },
+        },
+        SemPermissao: {
+          description: "Sem permissão para esta ação",
+          content: { "application/json": { schema: { $ref: "#/components/schemas/Erro" } } },
+        },
+        DemasiadasTentativas: {
+          description: "Demasiados pedidos em pouco tempo",
+          content: { "application/json": { schema: { $ref: "#/components/schemas/Erro" } } },
+        },
+      },
       schemas: {
+        Utilizador: {
+          type: "object",
+          properties: {
+            _id: { type: "string" },
+            nome: { type: "string", example: "Rui" },
+            email: { type: "string", example: "rui@ipvc.pt" },
+            papel: { type: "string", enum: ["candidato", "mentor", "moderador"] },
+            curso: {
+              type: "object",
+              nullable: true,
+              description: "Só para mentores",
+              properties: {
+                _id: { type: "string" },
+                nome: { type: "string", example: "Engenharia Informática" },
+                slug: { type: "string", example: "engenharia-informatica" },
+                escola: { $ref: "#/components/schemas/Escola" },
+              },
+            },
+            anoCurricular: { type: "integer", minimum: 1, maximum: 5, example: 3 },
+            emailVerificado: { type: "boolean" },
+            cursosSeguidos: { type: "array", items: { type: "string" } },
+            createdAt: { type: "string", format: "date-time" },
+            updatedAt: { type: "string", format: "date-time" },
+          },
+        },
+        RegistoPedido: {
+          type: "object",
+          required: ["nome", "email", "password"],
+          properties: {
+            nome: { type: "string", maxLength: 80 },
+            email: { type: "string", format: "email" },
+            password: { type: "string", minLength: 8, maxLength: 72 },
+            papel: { type: "string", enum: ["candidato", "mentor"], default: "candidato" },
+            curso: { type: "string", description: "Slug do curso (obrigatório para mentores)" },
+            anoCurricular: { type: "integer", minimum: 1, maximum: 5 },
+          },
+        },
+        LoginPedido: {
+          type: "object",
+          required: ["email", "password"],
+          properties: {
+            email: { type: "string", format: "email", example: "rui@ipvc.pt" },
+            password: { type: "string", example: "segredo123" },
+          },
+        },
+        SessaoResposta: {
+          type: "object",
+          properties: {
+            utilizador: { $ref: "#/components/schemas/Utilizador" },
+            token: { type: "string", description: "JWT para o cabeçalho Authorization" },
+            linkVerificacao: {
+              type: "string",
+              description: "Só em desenvolvimento (MOSTRAR_LINK_VERIFICACAO=true)",
+            },
+          },
+        },
+        Mensagem: {
+          type: "object",
+          properties: { mensagem: { type: "string" } },
+        },
         Escola: {
           type: "string",
           enum: SIGLAS_ESCOLAS,
@@ -56,6 +145,11 @@ const especificacao = swaggerJsdoc({
           type: "object",
           properties: {
             erro: { type: "string", example: "Curso não encontrado: xpto" },
+            detalhes: {
+              type: "array",
+              items: { type: "string" },
+              description: "Só em erros de validação",
+            },
           },
         },
       },

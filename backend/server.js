@@ -5,6 +5,11 @@ const ligarBaseDados = require("./config/db");
 
 const PORT = process.env.PORT || 4000;
 
+if (!process.env.JWT_SECRET) {
+  console.error("JWT_SECRET não está definido no .env (ver instruções no .env.example).");
+  process.exit(1);
+}
+
 ligarBaseDados()
   .then(() => {
     app.listen(PORT, () => {
