@@ -1,4 +1,5 @@
 const Denuncia = require("../models/Denuncia");
+const eventos = require("../tempo-real/eventos");
 
 // Cria o handler "denunciar" para Pergunta ou Resposta.
 // POST /api/perguntas/:id/denuncias e POST /api/respostas/:id/denuncias
@@ -26,6 +27,7 @@ function criarHandlerDenuncia(Modelo, tipoAlvo, nomeAlvo) {
         motivo,
         descricao,
       });
+      eventos.denunciaCriada({ tipoAlvo, alvo: alvo._id, motivo: denuncia.motivo });
       res.status(201).json({
         _id: denuncia._id,
         tipoAlvo,

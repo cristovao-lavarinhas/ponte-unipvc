@@ -3,6 +3,19 @@ const { verificarJwt } = require("../utils/jwt");
 
 const SESSAO_INVALIDA = "Sessão inválida ou expirada";
 
+// Devolve o utilizador de um JWT, ou null se o token for inválido ou a conta não existir.
+// Usado pelas rotas HTTP e pelas ligações Socket.IO.
+async function utilizadorDoToken(token) {
+  let payload;
+  try {
+    payload = verificarJwt(token);
+  } catch {
+    return null;
+  }
+  // Lê da base de dados para apanhar mudanças de papel ou contas apagadas.
+  return Utilizador.findById(payload.sub);
+}
+
 // Devolve { utilizador } se houver token válido, { erro } se o token for inválido,
 // ou {} se o pedido não trouxer token.
 async function lerSessao(req) {
@@ -12,15 +25,7 @@ async function lerSessao(req) {
   const [tipo, token] = cabecalho.split(" ");
   if (tipo !== "Bearer" || !token) return { erro: SESSAO_INVALIDA };
 
-  let payload;
-  try {
-    payload = verificarJwt(token);
-  } catch {
-    return { erro: SESSAO_INVALIDA };
-  }
-
-  // Lê da base de dados para apanhar mudanças de papel ou contas apagadas.
-  const utilizador = await Utilizador.findById(payload.sub);
+  const utilizador = await utilizadorDoToken(token);
   return utilizador ? { utilizador } : { erro: SESSAO_INVALIDA };
 }
 
@@ -62,4 +67,10 @@ function exigirEmailVerificado(req, res, next) {
   next();
 }
 
-module.exports = { autenticar, autenticacaoOpcional, exigirPapel, exigirEmailVerificado };
+module.exports = {
+  autenticar,
+  autenticacaoOpcional,
+  exigirPapel,
+  exigirEmailVerificado,
+  utilizadorDoToken,
+};

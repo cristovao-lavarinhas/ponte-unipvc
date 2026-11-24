@@ -3,13 +3,14 @@ const Pergunta = require("../models/Pergunta");
 const Resposta = require("../models/Resposta");
 const { criarHandlersVoto } = require("./votosController");
 const { CAMPOS_AUTOR, respostaPublica } = require("../utils/apresentacao");
+const eventos = require("../tempo-real/eventos");
 
 // POST /api/perguntas/:id/respostas
 // Só mentores com email confirmado e do mesmo curso da pergunta (verificado nas rotas e aqui).
 async function criarResposta(req, res) {
   const pergunta = await Pergunta.findOne({ _id: req.params.id, estado: "visivel" })
-    .select("curso")
-    .populate("curso", "nome")
+    .select("curso titulo seguidores")
+    .populate("curso", "nome slug")
     .lean();
   if (!pergunta) return res.status(404).json({ erro: "Pergunta não encontrada" });
 
@@ -51,12 +52,27 @@ async function criarResposta(req, res) {
   });
 
   // O contador conta só as respostas principais.
+  let numRespostas;
   if (!resposta.complementoDe) {
-    await Pergunta.updateOne({ _id: pergunta._id }, { $inc: { numRespostas: 1 } });
+    const atualizada = await Pergunta.findByIdAndUpdate(
+      pergunta._id,
+      { $inc: { numRespostas: 1 } },
+      { returnDocument: "after", projection: { numRespostas: 1 } }
+    ).lean();
+    numRespostas = atualizada?.numRespostas;
   }
 
   await resposta.populate("autor", CAMPOS_AUTOR);
-  res.status(201).json(respostaPublica(resposta.toJSON(), { votadas: new Set(), utilizador: mentor }));
+  const dados = resposta.toJSON();
+
+  eventos.respostaCriada({
+    resposta: respostaPublica(dados),
+    pergunta,
+    numRespostas,
+    autorId: mentor._id,
+  });
+
+  res.status(201).json(respostaPublica(dados, { votadas: new Set(), utilizador: mentor }));
 }
 
 const { votar: votarResposta, retirarVoto: retirarVotoResposta } = criarHandlersVoto(

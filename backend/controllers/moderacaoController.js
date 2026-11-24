@@ -1,6 +1,7 @@
 const Denuncia = require("../models/Denuncia");
 const Pergunta = require("../models/Pergunta");
 const Resposta = require("../models/Resposta");
+const eventos = require("../tempo-real/eventos");
 
 // Nos URLs usa-se o plural ("perguntas", "respostas").
 const TIPOS = {
@@ -93,12 +94,16 @@ async function resolverDenuncias(tipoAlvo, alvo, estado, moderador) {
 }
 
 // Mantém o contador de respostas da pergunta certo quando uma resposta principal
-// é ocultada (-1) ou reposta (+1).
+// é ocultada (-1) ou reposta (+1). Devolve a pergunta atualizada (ou null).
 async function ajustarContador(resposta, delta) {
-  if (resposta.complementoDe) return;
+  if (resposta.complementoDe) return null;
   const filtro = { _id: resposta.pergunta };
   if (delta < 0) filtro.numRespostas = { $gt: 0 };
-  await Pergunta.updateOne(filtro, { $inc: { numRespostas: delta } });
+  return Pergunta.findOneAndUpdate(
+    filtro,
+    { $inc: { numRespostas: delta } },
+    { returnDocument: "after", projection: { curso: 1, numRespostas: 1 } }
+  ).lean();
 }
 
 function tipoDoPedido(req, res) {
@@ -125,8 +130,17 @@ async function ocultar(req, res) {
       : res.status(404).json({ erro: `${cfg.nome} não encontrada` });
   }
 
-  if (cfg.tipoAlvo === "Resposta") await ajustarContador(doc, -1);
+  if (cfg.tipoAlvo === "Resposta") eventos.numRespostasAtualizado(await ajustarContador(doc, -1));
   const resolvidas = await resolverDenuncias(cfg.tipoAlvo, doc._id, "aceite", req.utilizador);
+
+  eventos.conteudoOcultado(cfg.tipoAlvo, doc);
+  eventos.moderacaoResolvida({
+    tipoAlvo: cfg.tipoAlvo,
+    alvo: doc._id,
+    decisao: "ocultar",
+    estado: doc.estado,
+    denunciasResolvidas: resolvidas,
+  });
 
   res.json({ tipoAlvo: cfg.tipoAlvo, alvo: doc._id, estado: doc.estado, denunciasResolvidas: resolvidas });
 }
@@ -146,6 +160,14 @@ async function manter(req, res) {
   if (resolvidas === 0) {
     return res.status(404).json({ erro: "Não há denúncias pendentes sobre este conteúdo" });
   }
+
+  eventos.moderacaoResolvida({
+    tipoAlvo: cfg.tipoAlvo,
+    alvo: doc._id,
+    decisao: "manter",
+    estado: doc.estado,
+    denunciasResolvidas: resolvidas,
+  });
 
   res.json({ tipoAlvo: cfg.tipoAlvo, alvo: doc._id, estado: doc.estado, denunciasResolvidas: resolvidas });
 }
@@ -168,7 +190,16 @@ async function repor(req, res) {
       : res.status(404).json({ erro: `${cfg.nome} não encontrada` });
   }
 
-  if (cfg.tipoAlvo === "Resposta") await ajustarContador(doc, +1);
+  if (cfg.tipoAlvo === "Resposta") eventos.numRespostasAtualizado(await ajustarContador(doc, +1));
+
+  eventos.conteudoReposto(cfg.tipoAlvo, doc);
+  eventos.moderacaoResolvida({
+    tipoAlvo: cfg.tipoAlvo,
+    alvo: doc._id,
+    decisao: "repor",
+    estado: doc.estado,
+    denunciasResolvidas: 0,
+  });
 
   res.json({ tipoAlvo: cfg.tipoAlvo, alvo: doc._id, estado: doc.estado, denunciasResolvidas: 0 });
 }

@@ -3,6 +3,7 @@ const cors = require("cors");
 const swaggerUi = require("swagger-ui-express");
 
 const especificacaoSwagger = require("./config/swagger");
+const { origensPermitidas } = require("./config/cors");
 const rotasAuth = require("./routes/auth");
 const rotasCursos = require("./routes/cursos");
 const rotasPerguntas = require("./routes/perguntas");
@@ -15,7 +16,7 @@ const app = express();
 // No Render a API está atrás de um proxy; sem isto o limite de tentativas veria sempre o mesmo IP.
 if (process.env.RENDER) app.set("trust proxy", 1);
 
-app.use(cors());
+app.use(cors({ origin: origensPermitidas() }));
 app.use(express.json());
 
 app.get("/", (req, res) => {
@@ -23,6 +24,7 @@ app.get("/", (req, res) => {
     api: "Ponte UNIPVC",
     versao: especificacaoSwagger.info.version,
     documentacao: "/api/docs",
+    tempoReal: "Socket.IO no mesmo endereço (ver docs/tempo-real.md)",
   });
 });
 

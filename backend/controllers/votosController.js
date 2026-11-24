@@ -1,4 +1,8 @@
 const Voto = require("../models/Voto");
+const eventos = require("../tempo-real/eventos");
+
+// Campos necessários para saber a que salas enviar a atualização.
+const PROJECAO_VOTOS = { votos: 1, curso: 1, pergunta: 1 };
 
 // IDs (em texto) dos conteúdos, de entre `ids`, em que o utilizador já votou.
 async function idsVotados(utilizador, ids) {
@@ -31,9 +35,10 @@ function criarHandlersVoto(Modelo, tipoAlvo, nomeAlvo) {
     const atualizado = await Modelo.findByIdAndUpdate(
       alvo._id,
       { $inc: { votos: 1 } },
-      { returnDocument: "after", projection: { votos: 1 } }
+      { returnDocument: "after", projection: PROJECAO_VOTOS }
     ).lean();
 
+    eventos.votosAtualizados(tipoAlvo, atualizado);
     res.status(201).json({ votos: atualizado.votos, votada: true });
   }
 
@@ -48,9 +53,10 @@ function criarHandlersVoto(Modelo, tipoAlvo, nomeAlvo) {
     const atualizado = await Modelo.findOneAndUpdate(
       { _id: req.params.id, votos: { $gt: 0 } },
       { $inc: { votos: -1 } },
-      { returnDocument: "after", projection: { votos: 1 } }
+      { returnDocument: "after", projection: PROJECAO_VOTOS }
     ).lean();
 
+    if (atualizado) eventos.votosAtualizados(tipoAlvo, atualizado);
     res.json({ votos: atualizado ? atualizado.votos : 0, votada: false });
   }
 
