@@ -8,6 +8,7 @@ const VARIANTES = {
     "bg-white text-slate-900 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 disabled:text-slate-400",
   destaque:
     "bg-white text-orange-800 border border-orange-300 hover:bg-orange-50 disabled:text-slate-400",
+  perigo: "bg-white text-red-700 border border-red-300 hover:bg-red-50 hover:border-red-400 disabled:text-red-300",
   fantasma: "text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:text-slate-300",
 };
 

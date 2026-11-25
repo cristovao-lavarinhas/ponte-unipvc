@@ -37,3 +37,14 @@ export function iniciais(nome = "") {
 export function plural(n, singular, pluralTexto) {
   return `${n} ${n === 1 ? singular : pluralTexto}`;
 }
+
+// Motivos de denúncia (os mesmos valores do backend).
+export const MOTIVOS_DENUNCIA = [
+  ["spam", "Spam ou publicidade"],
+  ["ofensivo", "Linguagem ofensiva"],
+  ["dados-pessoais", "Contém dados pessoais (telefone, morada…)"],
+  ["informacao-falsa", "Informação falsa"],
+  ["outro", "Outro motivo"],
+];
+
+export const NOMES_MOTIVOS = Object.fromEntries(MOTIVOS_DENUNCIA);
