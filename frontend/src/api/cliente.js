@@ -2,9 +2,10 @@
 // em produção, VITE_API_URL aponta para o backend no Render.
 export const API_URL = import.meta.env.VITE_API_URL || "";
 
-// Endereço do Socket.IO: o mesmo backend; em desenvolvimento, o backend local.
-// eslint-disable-next-line no-undef
-export const SOCKET_URL = API_URL || (import.meta.env.DEV ? __SOCKET_LOCAL__ : "");
+// Endereço do Socket.IO: o mesmo backend; em desenvolvimento, o backend local
+// (VITE_SOCKET_LOCAL permite mudar a porta, se o backend não estiver na 4000).
+export const SOCKET_URL =
+  API_URL || (import.meta.env.DEV ? import.meta.env.VITE_SOCKET_LOCAL || "http://localhost:4000" : "");
 
 let tokenAtual = null;
 

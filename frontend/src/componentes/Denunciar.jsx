@@ -2,14 +2,7 @@ import { useState } from "react";
 import { Flag } from "lucide-react";
 import { api } from "../api/cliente";
 import { Botao, classesInput, MensagemErro } from "./ui";
-
-const MOTIVOS = [
-  ["spam", "Spam ou publicidade"],
-  ["ofensivo", "Linguagem ofensiva"],
-  ["dados-pessoais", "Contém dados pessoais (telefone, morada…)"],
-  ["informacao-falsa", "Informação falsa"],
-  ["outro", "Outro motivo"],
-];
+import { MOTIVOS_DENUNCIA } from "../utils/formatar";
 
 // Ligação "Denunciar" que abre um pequeno formulário no próprio sítio.
 export default function Denunciar({ caminho }) {
@@ -52,7 +45,7 @@ export default function Denunciar({ caminho }) {
     <form onSubmit={enviar} className="mt-3 w-full space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
       <p className="text-sm font-semibold text-slate-800">Porque estás a denunciar?</p>
       <select value={motivo} onChange={(e) => setMotivo(e.target.value)} className={classesInput}>
-        {MOTIVOS.map(([valor, texto]) => (
+        {MOTIVOS_DENUNCIA.map(([valor, texto]) => (
           <option key={valor} value={valor}>
             {texto}
           </option>

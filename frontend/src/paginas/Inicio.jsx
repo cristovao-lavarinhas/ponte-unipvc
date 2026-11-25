@@ -179,7 +179,7 @@ export default function Inicio() {
       </section>
 
       {/* Cursos */}
-      <section id="cursos" className="mt-12 scroll-mt-20">
+      <section id="cursos" className="mt-12 scroll-mt-24">
         <div className="flex items-end justify-between gap-4">
           <div>
             <h2 className="text-2xl font-semibold tracking-tight">Cursos</h2>
@@ -203,7 +203,7 @@ export default function Inicio() {
       </section>
 
       {/* Como funciona */}
-      <section id="como-funciona" className="mt-16 scroll-mt-20 rounded-3xl bg-white px-6 py-10 ring-1 ring-slate-200 sm:px-10">
+      <section id="como-funciona" className="mt-16 scroll-mt-24 rounded-3xl bg-white px-6 py-10 ring-1 ring-slate-200 sm:px-10">
         <p className="text-center text-xs font-bold uppercase tracking-widest text-blue-700">Passo a passo</p>
         <h2 className="mt-2 text-center text-2xl font-semibold tracking-tight">Como funciona a Ponte UNIPVC</h2>
         <div className="mt-8 grid gap-4 md:grid-cols-3">

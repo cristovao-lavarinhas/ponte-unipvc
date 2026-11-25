@@ -12,6 +12,7 @@ import Pergunta from "./paginas/Pergunta";
 import Entrar from "./paginas/Entrar";
 import Registo from "./paginas/Registo";
 import VerificarEmail from "./paginas/VerificarEmail";
+import Moderacao from "./paginas/Moderacao";
 
 // Volta ao topo ao mudar de página (exceto em ligações para secções, ex.: /#como-funciona).
 function TopoAoNavegar() {
@@ -50,6 +51,7 @@ export default function App() {
               <Route path="/entrar" element={<Entrar />} />
               <Route path="/registo" element={<Registo />} />
               <Route path="/verificar-email" element={<VerificarEmail />} />
+              <Route path="/moderacao" element={<Moderacao />} />
               <Route path="*" element={<NaoEncontrada />} />
             </Routes>
           </main>
