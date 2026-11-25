@@ -10,9 +10,6 @@ const API_LOCAL = process.env.API_LOCAL || "http://localhost:4000";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  define: {
-    __SOCKET_LOCAL__: JSON.stringify(API_LOCAL),
-  },
   server: {
     port: 5173,
     proxy: {
