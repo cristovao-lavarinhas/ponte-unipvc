@@ -1,9 +1,9 @@
 [
-  { "nome": "Engenharia Informática", "escola": "ESTG" },
-  { "nome": "Tecnologia Alimentar e Nutrição", "escola": "ESTG" },
-  { "nome": "Agronomia", "escola": "ESA" },
-  { "nome": "Biotecnologia", "escola": "ESA" },
-  { "nome": "Engenharia do Ambiente e Geoinformática", "escola": "ESA" },
-  { "nome": "Enfermagem", "escola": "ESS" },
-  { "nome": "Animação Desportiva e Turismo Ativo", "escola": "ESDL" }
+  { "nome": "Engenharia Informática", "escola": "ESTG", "urlOficial": "https://www.ipvc.pt/cursos/engenharia-informatica/" },
+  { "nome": "Tecnologia Alimentar e Nutrição", "escola": "ESTG", "urlOficial": "https://www.ipvc.pt/cursos/tecnologia-alimentar-e-nutricao/" },
+  { "nome": "Agronomia", "escola": "ESA", "urlOficial": "https://www.ipvc.pt/cursos/agronomia-2/" },
+  { "nome": "Biotecnologia", "escola": "ESA", "urlOficial": "https://www.ipvc.pt/cursos/biotecnologia/" },
+  { "nome": "Engenharia do Ambiente e Geoinformática", "escola": "ESA", "urlOficial": "https://www.ipvc.pt/cursos/engenharia-do-ambiente-e-geoinformatica/" },
+  { "nome": "Enfermagem", "escola": "ESS", "urlOficial": "https://www.ipvc.pt/cursos/enfermagem/" },
+  { "nome": "Animação Desportiva e Turismo Ativo", "escola": "ESDL", "urlOficial": "https://www.ipvc.pt/cursos/animacao-desportiva-e-turismo-ativo/" }
 ]
