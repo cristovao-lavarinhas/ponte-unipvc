@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from "react-router";
 import {
   ArrowLeft,
   ArrowRight,
+  ArrowUpRight,
   BadgeCheck,
   Clock,
   Info,
@@ -315,10 +316,26 @@ export default function Curso() {
             )}
             <IndicadorDireto />
           </div>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">{curso.nome}</h1>
-          <p className="mt-1 text-lg text-slate-600">
-            {ESCOLAS[curso.escola]} ({curso.escola}) · IPVC
-          </p>
+          <div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div className="min-w-0">
+              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{curso.nome}</h1>
+              <p className="mt-1 text-lg text-slate-600">
+                {ESCOLAS[curso.escola]} ({curso.escola}) · IPVC
+              </p>
+            </div>
+            {curso.urlOficial && (
+              <a
+                href={curso.urlOficial}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex shrink-0 items-center gap-2 self-start rounded-xl bg-superficie px-5 py-3 text-sm font-semibold text-blue-700 shadow-sm ring-1 ring-slate-200 transition hover:bg-blue-50 hover:shadow-md lg:self-auto"
+              >
+                Informação oficial no site do IPVC
+                <ArrowUpRight className="size-4" aria-hidden />
+                <span className="sr-only">(abre noutro separador)</span>
+              </a>
+            )}
+          </div>
         </div>
       </section>
 
@@ -414,8 +431,8 @@ export default function Curso() {
                 onClick={() => setTema(valor)}
                 className={`shrink-0 rounded-full border px-3 py-1 text-sm font-medium transition ${
                   tema === valor
-                    ? "border-slate-900 bg-slate-900 text-white"
-                    : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900"
+                    ? "border-slate-900 bg-slate-900 text-slate-50"
+                    : "border-slate-200 bg-superficie text-slate-600 hover:border-slate-300 hover:text-slate-900"
                 }`}
               >
                 {nome}

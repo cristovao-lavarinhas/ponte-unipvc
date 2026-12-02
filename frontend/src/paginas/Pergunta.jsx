@@ -16,7 +16,7 @@ import { useEvento, useSala } from "../api/tempoReal";
 import { useSessao } from "../contexto/Sessao";
 import { NOMES_TEMAS, plural, tempoRelativo } from "../utils/formatar";
 import BotaoVoto from "../componentes/BotaoVoto";
-import Denunciar from "../componentes/Denunciar";
+import { BotaoDenunciar, PainelDenuncia, useDenuncia } from "../componentes/Denunciar";
 import {
   Avatar,
   Botao,
@@ -87,12 +87,14 @@ function FormResposta({ perguntaId, complementoDe, onCriada, onCancelar }) {
 
 function CartaoResposta({ resposta, perguntaId, podeResponder, podeDenunciar, onCriada, onVoto, complemento }) {
   const [aComplementar, setAComplementar] = useState(false);
+  const denuncia = useDenuncia();
   const autor = resposta.autor;
+  const denunciavel = podeDenunciar(autor);
 
   return (
     <div
       className={`${
-        complemento ? "rounded-xl border border-slate-200 bg-slate-50 p-4" : "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+        complemento ? "rounded-xl border border-slate-200 bg-slate-50 p-4" : "rounded-2xl border border-slate-200 bg-superficie p-5 shadow-sm"
       } ${resposta.nova ? "acabou-de-chegar" : ""}`}
     >
       <div className="flex items-start gap-3">
@@ -130,8 +132,20 @@ function CartaoResposta({ resposta, perguntaId, podeResponder, podeDenunciar, on
             Complementar resposta
           </button>
         )}
-        <span className="ml-auto">{podeDenunciar(autor) && <Denunciar caminho={`/api/respostas/${resposta._id}`} />}</span>
+        {denunciavel && (
+          <span className="ml-auto">
+            <BotaoDenunciar denuncia={denuncia} />
+          </span>
+        )}
       </div>
+
+      {denunciavel && (
+        <PainelDenuncia
+          denuncia={denuncia}
+          caminho={`/api/respostas/${resposta._id}`}
+          alvo={complemento ? "este complemento" : "esta resposta"}
+        />
+      )}
 
       {aComplementar && (
         <div className="mt-4">
@@ -182,6 +196,7 @@ export default function Pergunta() {
   const [erro, setErro] = useState(null);
   const [removida, setRemovida] = useState(false);
   const [aSeguir, setASeguir] = useState(false);
+  const denunciaPergunta = useDenuncia();
 
   useSala("pergunta", id);
 
@@ -355,10 +370,15 @@ export default function Pergunta() {
               Entrar para seguir
             </Link>
           )}
-          <span className="ml-auto">
-            {podeDenunciar(pergunta.autor) && <Denunciar caminho={`/api/perguntas/${id}`} />}
-          </span>
+          {podeDenunciar(pergunta.autor) && (
+            <span className="ml-auto">
+              <BotaoDenunciar denuncia={denunciaPergunta} />
+            </span>
+          )}
         </div>
+        {podeDenunciar(pergunta.autor) && (
+          <PainelDenuncia denuncia={denunciaPergunta} caminho={`/api/perguntas/${id}`} alvo="esta pergunta" />
+        )}
       </Cartao>
 
       <section className="mt-8">

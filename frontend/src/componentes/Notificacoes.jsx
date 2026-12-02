@@ -14,7 +14,7 @@ export default function Notificacoes() {
       {avisos.map((n) => (
         <div
           key={n._id}
-          className="pointer-events-auto flex gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-lg"
+          className="pointer-events-auto flex gap-3 rounded-xl border border-slate-200 bg-superficie p-4 shadow-lg"
         >
           <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-700">
             <Bell className="size-4" aria-hidden />

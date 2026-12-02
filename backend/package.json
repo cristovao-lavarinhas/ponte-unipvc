@@ -8,7 +8,8 @@
     "dev": "nodemon server.js",
     "seed": "node seed/seed.js",
     "promover-moderador": "node seed/promover-moderador.js",
-    "seed:demo": "node seed/demo.js"
+    "seed:demo": "node seed/demo.js",
+    "test": "node --test --test-concurrency=1 \"testes/**/*.test.js\""
   },
   "keywords": [],
   "author": "",
@@ -28,7 +29,8 @@
     "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14"
+    "nodemon": "^3.1.14",
+    "socket.io-client": "^4.8.4"
   },
   "private": true
 }

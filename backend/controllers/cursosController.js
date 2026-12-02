@@ -3,7 +3,7 @@ const Pergunta = require("../models/Pergunta");
 const Utilizador = require("../models/Utilizador");
 const { SIGLAS_ESCOLAS } = require("../utils/constantes");
 
-const CAMPOS_PUBLICOS = "nome slug escola grau descricao";
+const CAMPOS_PUBLICOS = "nome slug escola grau descricao urlOficial";
 
 // GET /api/cursos?escola=ESTG
 async function listarCursos(req, res) {

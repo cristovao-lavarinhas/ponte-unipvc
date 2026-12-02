@@ -425,6 +425,11 @@ const especificacao = swaggerJsdoc({
             escola: { $ref: "#/components/schemas/Escola" },
             grau: { type: "string", enum: ["Licenciatura", "CTeSP", "Mestrado"] },
             descricao: { type: "string" },
+            urlOficial: {
+              type: "string",
+              description: "Página oficial do curso no site do IPVC",
+              example: "https://www.ipvc.pt/cursos/engenharia-informatica/",
+            },
           },
         },
         Estatisticas: {

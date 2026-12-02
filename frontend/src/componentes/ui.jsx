@@ -3,12 +3,12 @@ import { iniciais } from "../utils/formatar";
 
 const VARIANTES = {
   primario:
-    "bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800 disabled:bg-blue-300 shadow-sm",
+    "bg-blue-600 text-white hover:bg-marca-700 active:bg-marca-800 disabled:bg-blue-300 shadow-sm",
   secundario:
-    "bg-white text-slate-900 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 disabled:text-slate-400",
+    "bg-superficie text-slate-900 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 disabled:text-slate-400",
   destaque:
-    "bg-white text-orange-800 border border-orange-300 hover:bg-orange-50 disabled:text-slate-400",
-  perigo: "bg-white text-red-700 border border-red-300 hover:bg-red-50 hover:border-red-400 disabled:text-red-300",
+    "bg-superficie text-orange-800 border border-orange-300 hover:bg-orange-50 disabled:text-slate-400",
+  perigo: "bg-superficie text-red-700 border border-red-300 hover:bg-red-50 hover:border-red-400 disabled:text-red-300",
   fantasma: "text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:text-slate-300",
 };
 
@@ -27,7 +27,7 @@ export function Botao({ variante = "primario", className = "", aCarregar, disabl
 
 export function Cartao({ className = "", children, ...props }) {
   return (
-    <div className={`rounded-2xl border border-slate-200 bg-white shadow-sm ${className}`} {...props}>
+    <div className={`rounded-2xl border border-slate-200 bg-superficie shadow-sm ${className}`} {...props}>
       {children}
     </div>
   );
@@ -95,7 +95,7 @@ export function MensagemErro({ children }) {
 
 export function EstadoVazio({ icone: Icone, titulo, children }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+    <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-superficie px-6 py-12 text-center">
       {Icone && <Icone className="size-8 text-slate-400" aria-hidden />}
       <p className="font-semibold text-slate-800">{titulo}</p>
       {children && <div className="max-w-md text-sm text-slate-500">{children}</div>}
@@ -114,4 +114,4 @@ export function Campo({ rotulo, ajuda, children }) {
 }
 
 export const classesInput =
-  "block w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-3 focus:ring-blue-600/15";
+  "block w-full rounded-lg border border-slate-200 bg-superficie px-3 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-3 focus:ring-blue-600/15";

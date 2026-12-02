@@ -55,7 +55,7 @@ export default function SinoNotificacoes() {
       </button>
 
       {aberto && (
-        <div className="fixed inset-x-4 top-[4.5rem] z-40 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96">
+        <div className="fixed inset-x-4 top-[4.5rem] z-40 overflow-hidden rounded-2xl border border-slate-200 bg-superficie shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96">
           <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
             <p className="font-semibold text-slate-900">Notificações</p>
             {naoLidas > 0 && (
