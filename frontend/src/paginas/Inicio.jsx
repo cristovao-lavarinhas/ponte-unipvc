@@ -1,18 +1,22 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import {
   ArrowRight,
+  AudioLines,
   BadgeCheck,
+  ChevronRight,
+  ExternalLink,
   GraduationCap,
   MessageCircleQuestion,
+  MessagesSquare,
   Search,
   ThumbsUp,
   Users,
 } from "lucide-react";
 import { api } from "../api/cliente";
 import { useSessao } from "../contexto/Sessao";
-import { ESCOLAS, plural } from "../utils/formatar";
-import { Cartao, Carregando, classesBotao, classesInput, EstadoVazio, MensagemErro } from "../componentes/ui";
+import { ESCOLAS, iniciais, plural, tempoRelativo } from "../utils/formatar";
+import { Carregando, classesBotao, EstadoVazio, MensagemErro } from "../componentes/ui";
 
 const normalizar = (t) =>
   t
@@ -51,6 +55,210 @@ function CartaoCurso({ curso }) {
   );
 }
 
+// Ordem das escolas no protótipo.
+const ORDEM_ESCOLAS = ["ESTG", "ESE", "ESA", "ESCE", "ESS", "ESDL"];
+
+// Valor exato, sem arredondar para a hora: "45 min", "3 h 12 min", "2 dias 5 h".
+function formatarDuracao(minutos) {
+  if (minutos === null || minutos === undefined) return "—";
+  const total = Math.max(1, Math.round(minutos));
+  if (total < 60) return `${total} min`;
+  const horas = Math.floor(total / 60);
+  const resto = total % 60;
+  if (horas < 48) return resto ? `${horas} h ${resto} min` : `${horas} h`;
+  const diasCompletos = Math.floor(horas / 24);
+  const horasResto = horas % 24;
+  return `${plural(diasCompletos, "dia", "dias")}${horasResto ? ` ${horasResto} h` : ""}`;
+}
+
+function formatarNumero(n) {
+  return n === undefined ? "–" : n.toLocaleString("pt-PT");
+}
+
+// Cartão de uma sessão ao vivo. Fica pronto para quando as sessões existirem no backend.
+function CartaoSessao({ sessao }) {
+  return (
+    <article className="flex flex-col justify-between gap-6 rounded-xl bg-white p-6 shadow-sm transition-shadow hover:shadow-md">
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-semibold tracking-wide text-[#004ac6]">
+            {sessao.curso.nome} · {sessao.curso.escola}
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ffdad6] px-2.5 py-1 text-[11px] font-bold tracking-wide text-[#93000a]">
+            <span className="size-2 rounded-full bg-[#ba1a1a]" />
+            AO VIVO
+          </span>
+        </div>
+        <h3 className="text-lg font-semibold leading-snug text-[#131b2e]">{sessao.titulo}</h3>
+        <div className="flex items-center gap-3 pt-1">
+          <span className="flex size-10 items-center justify-center rounded-full bg-[#dbe1ff] text-sm font-semibold text-[#00174b]">
+            {iniciais(sessao.mentor.nome)}
+          </span>
+          <div className="flex flex-col">
+            <div className="flex items-center gap-1.5">
+              <span className="text-sm font-semibold text-[#131b2e]">{sessao.mentor.nome}</span>
+              <span className="inline-flex items-center gap-0.5 rounded bg-[#dbe1ff]/40 px-1.5 py-0.5 text-[11px] font-bold text-[#004ac6]">
+                <BadgeCheck className="size-3.5" aria-hidden />
+                Mentor verificado
+              </span>
+            </div>
+            <span className="text-[11px] font-bold tracking-wide text-[#434655]">
+              {sessao.mentor.anoCurricular}.º ano · Estudante Mentor
+            </span>
+          </div>
+        </div>
+      </div>
+      <div className="flex items-center justify-between gap-4 pt-4">
+        <span className="flex items-center gap-2 text-xs font-semibold text-[#434655]">
+          <AudioLines className="size-4 text-[#ba1a1a]" aria-hidden />
+          {plural(sessao.participantes, "participante online", "participantes online")}
+        </span>
+        <Link
+          to={`/sessoes/${sessao._id}`}
+          className="flex items-center gap-1.5 rounded-xl bg-[#004ac6] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#003ea8]"
+        >
+          Entrar na sessão
+          <ExternalLink className="size-4" aria-hidden />
+        </Link>
+      </div>
+    </article>
+  );
+}
+
+const PERIODOS = [
+  ["semana", "Esta semana", "esta semana"],
+  ["mes", "Este mês", "este mês"],
+  ["sempre", "Desde sempre", "de sempre"],
+];
+
+const CORES_ESCOLA = {
+  ESTG: "bg-[#dbe1ff] text-[#00174b]",
+  ESS: "bg-[#ffdbca] text-[#341100]",
+};
+
+function CartaoPerguntaUtil({ pergunta }) {
+  const { curso, melhorResposta } = pergunta;
+  const quando = tempoRelativo(pergunta.createdAt);
+  return (
+    <article className="flex flex-col gap-4 rounded-xl bg-white p-6 shadow-sm transition-shadow hover:shadow-md sm:flex-row sm:gap-6">
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-semibold text-[#434655]">
+          <span className={`rounded-full px-2.5 py-0.5 font-bold tracking-wide ${CORES_ESCOLA[curso.escola] || "bg-[#eaedff] text-[#434655]"}`}>
+            {curso.escola}
+          </span>
+          <span className="tracking-wide text-[#131b2e]">
+            {curso.grau} em {curso.nome}
+          </span>
+          <span aria-hidden>•</span>
+          <span className="text-[#737686]">{quando.charAt(0).toUpperCase() + quando.slice(1)}</span>
+        </div>
+        <Link to={`/perguntas/${pergunta._id}`} className="mt-3 block">
+          <h3 className="text-lg font-semibold leading-snug text-[#131b2e] transition-colors hover:text-[#004ac6]">
+            {pergunta.titulo}
+          </h3>
+        </Link>
+        {melhorResposta ? (
+          <div className="mt-4 rounded-xl bg-[#eaedff]/60 p-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="flex size-7 items-center justify-center rounded-full bg-[#004ac6] text-[10px] font-bold text-white">
+                {iniciais(melhorResposta.autor.nome)}
+              </span>
+              <span className="text-sm font-semibold text-[#131b2e]">{melhorResposta.autor.nome} (Mentor verificado)</span>
+              <span className="rounded bg-[#6ffbbe] px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-[#002113]">
+                Melhor resposta
+              </span>
+            </div>
+            <p className="mt-2 line-clamp-2 text-sm italic text-[#434655]">“{melhorResposta.texto}”</p>
+          </div>
+        ) : (
+          pergunta.texto && <p className="mt-3 line-clamp-2 text-sm text-[#434655]">{pergunta.texto}</p>
+        )}
+      </div>
+      <div className="flex shrink-0 items-center gap-4 sm:flex-col sm:items-end sm:gap-3">
+        <span className="inline-flex items-center gap-2 rounded-lg bg-[#eaedff] px-4 py-2 text-sm text-[#434655]">
+          <ThumbsUp className="size-4 text-[#9d4300]" aria-hidden />
+          <strong className="font-semibold text-[#131b2e]">{pergunta.votos}</strong>
+          {pergunta.votos === 1 ? "voto útil" : "votos úteis"}
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#434655]">
+          <MessagesSquare className="size-4" aria-hidden />
+          {plural(pergunta.numRespostas, "resposta", "respostas")}
+        </span>
+      </div>
+    </article>
+  );
+}
+
+// Perguntas respondidas mais votadas do período, de todos os cursos.
+function PerguntasUteis() {
+  const [periodo, setPeriodo] = useState("semana");
+  const [perguntas, setPerguntas] = useState(null);
+  const [erro, setErro] = useState(null);
+  const primeiraVez = useRef(true);
+
+  useEffect(() => {
+    let ativo = true;
+    setPerguntas(null);
+    api(`/api/perguntas/destaques?periodo=${periodo}`)
+      .then((r) => {
+        if (!ativo) return;
+        // Numa semana sem perguntas respondidas, mostra logo as de sempre.
+        if (primeiraVez.current && periodo === "semana" && r.perguntas.length === 0) {
+          primeiraVez.current = false;
+          setPeriodo("sempre");
+          return;
+        }
+        primeiraVez.current = false;
+        setPerguntas(r.perguntas);
+      })
+      .catch((err) => ativo && setErro(err.message));
+    return () => {
+      ativo = false;
+    };
+  }, [periodo]);
+
+  const titulo = PERIODOS.find(([id]) => id === periodo)[2];
+
+  return (
+    <section className="mt-16 space-y-6">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <div>
+          <h2 className="text-3xl font-semibold tracking-tight text-[#131b2e]">Perguntas mais úteis {titulo}</h2>
+          <p className="mt-1 text-[#434655]">
+            Questões com respostas de mentores verificados que esclareceram mais candidatos.
+          </p>
+        </div>
+        <label className="inline-flex items-center gap-1 self-start text-sm font-semibold text-[#004ac6] sm:self-auto">
+          <span className="sr-only">Filtrar por data</span>
+          <select
+            value={periodo}
+            onChange={(e) => setPeriodo(e.target.value)}
+            className="cursor-pointer bg-transparent font-semibold text-[#004ac6] focus:outline-none"
+          >
+            {PERIODOS.map(([id, nome]) => (
+              <option key={id} value={id}>
+                {nome}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <MensagemErro>{erro}</MensagemErro>
+      {!perguntas && !erro && <Carregando texto="A carregar perguntas…" />}
+      {perguntas?.length === 0 && (
+        <EstadoVazio icone={MessageCircleQuestion} titulo="Ainda não há perguntas respondidas neste período">
+          Escolhe outro período ou faz tu a primeira pergunta no curso que te interessa.
+        </EstadoVazio>
+      )}
+      <div className="space-y-4">
+        {perguntas?.map((p) => (
+          <CartaoPerguntaUtil key={p._id} pergunta={p} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 const PASSOS = [
   {
     icone: MessageCircleQuestion,
@@ -78,12 +286,23 @@ export default function Inicio() {
   const [erro, setErro] = useState(null);
   const [pesquisa, setPesquisa] = useState("");
   const [escola, setEscola] = useState(null);
+  const [numeros, setNumeros] = useState(null);
+  // As sessões ao vivo ainda estão em desenvolvimento: por agora não há nenhuma a decorrer.
+  const sessoes = [];
 
   useEffect(() => {
     api("/api/cursos")
       .then(setCursos)
       .catch((err) => setErro(err.message));
+    api("/api/estatisticas")
+      .then(setNumeros)
+      .catch(() => setNumeros({}));
   }, []);
+
+  function pesquisar(e) {
+    e.preventDefault();
+    document.getElementById("cursos")?.scrollIntoView({ behavior: "smooth" });
+  }
 
   const filtrados = useMemo(() => {
     if (!cursos) return [];
@@ -93,93 +312,174 @@ export default function Inicio() {
     );
   }, [cursos, pesquisa, escola]);
 
-  const totais = useMemo(
-    () =>
-      (cursos || []).reduce(
-        (t, c) => ({
-          perguntas: t.perguntas + c.estatisticas.perguntas,
-          mentores: t.mentores + c.estatisticas.mentores,
-        }),
-        { perguntas: 0, mentores: 0 }
-      ),
-    [cursos]
-  );
-
-  const escolasComCursos = useMemo(
-    () => Object.keys(ESCOLAS).filter((e) => cursos?.some((c) => c.escola === e)),
-    [cursos]
-  );
-
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       {/* Apresentação */}
-      <section className="mt-6 grid gap-8 overflow-hidden rounded-3xl border border-slate-200 bg-gradient-to-br from-white via-white to-blue-50 p-6 shadow-sm sm:p-10 lg:grid-cols-[1fr_20rem] lg:items-center">
-        <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-800">
-            <GraduationCap className="size-3.5" aria-hidden />
-            Para quem está a escolher curso no IPVC
-          </span>
-          <h1 className="mt-4 max-w-2xl text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-            Escolher curso é mais fácil com quem já lá anda.
-          </h1>
-          <p className="mt-3 max-w-xl text-lg text-slate-600">
-            Faz perguntas a alunos verificados do IPVC e lê o que outros já perguntaram sobre como os
-            cursos são na prática.
-          </p>
-          <div className="relative mt-6 max-w-xl">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-400" aria-hidden />
-            <input
-              type="search"
-              value={pesquisa}
-              onChange={(e) => setPesquisa(e.target.value)}
-              placeholder="Procura um curso, ex.: Engenharia Informática"
-              className={`${classesInput} py-3 pl-10`}
-              aria-label="Procurar curso"
-            />
-          </div>
-          {escolasComCursos.length > 1 && (
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Escolas:</span>
-              {escolasComCursos.map((e) => (
-                <button
-                  key={e}
-                  onClick={() => setEscola(escola === e ? null : e)}
-                  aria-pressed={escola === e}
-                  title={ESCOLAS[e]}
-                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                    escola === e ? "bg-blue-600 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200 hover:ring-slate-300"
-                  }`}
-                >
-                  {e}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+      <section className="relative mt-8 w-full overflow-hidden rounded-2xl bg-white p-6 shadow-sm sm:p-10 lg:p-12">
+        <div className="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-[#dbe1ff]/25 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -left-24 size-80 rounded-full bg-[#ffdbca]/20 blur-3xl" />
+        <div className="relative z-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+          <div className="flex flex-col lg:col-span-8">
+            <span className="mb-4 inline-flex w-fit items-center gap-2 rounded-full bg-[#eaedff] px-3 py-1 text-xs font-semibold tracking-wide text-[#434655]">
+              <GraduationCap className="size-4 fill-[#004ac6] text-[#004ac6]" aria-hidden />
+              Comunidade académica de apoio ao candidato IPVC
+            </span>
+            <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight text-[#131b2e] sm:text-4xl">
+              Escolher curso é mais fácil com quem já lá anda.
+            </h1>
+            <p className="mt-4 max-w-2xl text-lg text-[#434655]">
+              Faz perguntas a alunos verificados do IPVC e lê o que outros já perguntaram. Partilha real de estudante
+              para estudante.
+            </p>
 
-        <Cartao className="p-5">
-          <p className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-            <Users className="size-4 text-blue-700" aria-hidden />
-            Comunidade Ponte UNIPVC
-          </p>
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            <div className="rounded-xl bg-blue-50 p-3">
-              <p className="text-2xl font-bold text-blue-800">{cursos ? totais.mentores : "–"}</p>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Mentores verificados</p>
-            </div>
-            <div className="rounded-xl bg-orange-50 p-3">
-              <p className="text-2xl font-bold text-orange-800">{cursos ? totais.perguntas : "–"}</p>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Perguntas feitas</p>
+            <div className="mt-8 max-w-2xl">
+              <form
+                onSubmit={pesquisar}
+                className="flex flex-col items-stretch gap-2 rounded-xl bg-[#f2f3ff] p-1.5 shadow-sm sm:flex-row sm:items-center"
+              >
+                <div className="flex flex-1 items-center gap-2.5 px-3 py-1">
+                  <Search className="size-5 shrink-0 text-[#737686]" aria-hidden />
+                  <input
+                    type="search"
+                    value={pesquisa}
+                    onChange={(e) => setPesquisa(e.target.value)}
+                    placeholder="Procura um curso, ex.: Engenharia Informática"
+                    className="w-full bg-transparent text-[#131b2e] placeholder:text-[#737686] focus:outline-none"
+                    aria-label="Procurar curso"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="flex items-center justify-center gap-2 rounded-xl bg-[#004ac6] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#003ea8]"
+                >
+                  Pesquisar
+                  <ArrowRight className="size-[18px]" aria-hidden />
+                </button>
+              </form>
+              <div className="mt-4 flex flex-wrap items-center gap-2 pt-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#737686]">Escolas:</span>
+                {ORDEM_ESCOLAS.map((e) => (
+                  <button
+                    key={e}
+                    type="button"
+                    onClick={() => setEscola(escola === e ? null : e)}
+                    aria-pressed={escola === e}
+                    title={ESCOLAS[e]}
+                    className={`rounded-lg px-3 py-1 text-xs font-semibold tracking-wide transition-colors ${
+                      escola === e
+                        ? "bg-[#dbe1ff] text-[#004ac6]"
+                        : "bg-[#eaedff] text-[#434655] hover:bg-[#dbe1ff] hover:text-[#004ac6]"
+                    }`}
+                  >
+                    {e}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
-          <p className="mt-4 text-sm text-slate-500">
-            {cursos ? `${plural(cursos.length, "curso", "cursos")} disponíveis` : "A carregar cursos…"}
-          </p>
-        </Cartao>
+
+          <div className="flex flex-col gap-3 lg:col-span-4">
+            <div className="space-y-4 rounded-xl bg-[#f2f3ff] p-5 shadow-sm">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-sm font-semibold text-[#131b2e]">
+                  <Users className="size-5 text-[#004ac6]" aria-hidden />
+                  Rede Ativa IPVC
+                </span>
+                <span className="rounded bg-[#6ffbbe] px-2 py-0.5 text-[11px] font-bold tracking-wide text-[#002113]">
+                  2026/27
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-lg bg-white p-3">
+                  <span className="block text-xl font-semibold tracking-tight text-[#004ac6]">
+                    {formatarNumero(numeros?.mentoresVerificados)}
+                  </span>
+                  <span className="text-[11px] font-bold uppercase leading-relaxed tracking-wide text-[#434655]">
+                    Mentores verificados
+                  </span>
+                </div>
+                <div className="rounded-lg bg-white p-3">
+                  <span className="block text-xl font-semibold tracking-tight text-[#9d4300]">
+                    {formatarNumero(numeros?.perguntasEsclarecidas)}
+                  </span>
+                  <span className="text-[11px] font-bold uppercase leading-relaxed tracking-wide text-[#434655]">
+                    Dúvidas esclarecidas
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center justify-between pt-2 text-[#434655]">
+                <span className="flex items-center gap-1.5 text-sm">
+                  <span className="size-2 rounded-full bg-[#006242]" />
+                  Tempo médio de resposta:
+                </span>
+                <span className="text-xs font-semibold text-[#131b2e]">
+                  {numeros ? formatarDuracao(numeros.tempoMedioRespostaMinutos) : "–"}
+                </span>
+              </div>
+            </div>
+            <div className="relative h-36 overflow-hidden rounded-xl bg-gradient-to-br from-[#004ac6] to-[#2563eb] shadow-sm">
+              <img
+                src="/campus.jpg"
+                alt=""
+                className="size-full object-cover"
+                onError={(e) => {
+                  e.currentTarget.style.display = "none";
+                }}
+              />
+              <div className="absolute inset-0 flex items-end bg-gradient-to-t from-[#131b2e]/70 via-transparent to-transparent p-3.5">
+                <p className="text-xs font-medium tracking-wide text-white">6 Escolas distribuídas pelo Alto Minho</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Sessões ao vivo */}
+      <section className="mt-16 space-y-6">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+          <div>
+            <div className="mb-1 flex items-center gap-2">
+              <span className="relative flex size-3">
+                {sessoes.length > 0 && (
+                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#ba1a1a] opacity-75" />
+                )}
+                <span className={`relative inline-flex size-3 rounded-full ${sessoes.length > 0 ? "bg-[#ba1a1a]" : "bg-[#c3c6d7]"}`} />
+              </span>
+              <h2 className="text-3xl font-semibold tracking-tight text-[#131b2e]">A decorrer agora</h2>
+            </div>
+            <p className="text-[#434655]">Entra e faz perguntas diretamente aos mentores na sessão ao vivo.</p>
+          </div>
+          <Link
+            to="/sessoes"
+            className="inline-flex items-center gap-1 self-start text-sm font-semibold text-[#004ac6] transition-colors hover:text-[#003ea8] sm:self-auto"
+          >
+            Ver todas as sessões
+            <ChevronRight className="size-[18px]" aria-hidden />
+          </Link>
+        </div>
+        {sessoes.length > 0 ? (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            {sessoes.map((sessao) => (
+              <CartaoSessao key={sessao._id} sessao={sessao} />
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col items-start justify-between gap-4 rounded-xl border border-dashed border-[#c3c6d7] bg-white p-6 sm:flex-row sm:items-center">
+            <div>
+              <p className="font-semibold text-[#131b2e]">Não há sessões a decorrer neste momento.</p>
+              <p className="text-sm text-[#434655]">
+                As sessões ao vivo com mentores estão em desenvolvimento. Entretanto, pergunta na página do curso.
+              </p>
+            </div>
+            <Link to="/sessoes" className={classesBotao("secundario", "shrink-0")}>
+              Saber mais
+            </Link>
+          </div>
+        )}
       </section>
 
       {/* Cursos */}
-      <section id="cursos" className="mt-12 scroll-mt-24">
+      <section id="cursos" className="mt-16 scroll-mt-24">
         <div className="flex items-end justify-between gap-4">
           <div>
             <h2 className="text-2xl font-semibold tracking-tight">Cursos</h2>
@@ -202,6 +502,9 @@ export default function Inicio() {
         </div>
       </section>
 
+      {/* Perguntas mais úteis */}
+      <PerguntasUteis />
+
       {/* Como funciona */}
       <section id="como-funciona" className="mt-16 scroll-mt-24 rounded-3xl bg-white px-6 py-10 ring-1 ring-slate-200 sm:px-10">
         <p className="text-center text-xs font-bold uppercase tracking-widest text-blue-700">Passo a passo</p>
@@ -218,8 +521,7 @@ export default function Inicio() {
           ))}
         </div>
         <p className="mx-auto mt-6 max-w-2xl text-center text-sm text-slate-500">
-          Não há conversas privadas: muitos candidatos são menores, por isso tudo é público, moderado e sem troca de
-          contactos.
+          Não há conversas privadas: tudo é público, moderado e sem troca de contactos.
         </p>
       </section>
 

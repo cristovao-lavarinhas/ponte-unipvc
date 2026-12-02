@@ -25,25 +25,19 @@ function emitir(destinos, evento, dados, { exceto } = {}) {
 
 const id = (valor) => String(valor?._id ?? valor);
 
-// Nova pergunta: aparece na página do curso e avisa os mentores do curso.
-function perguntaCriada({ pergunta, curso, autorId }) {
-  emitir([salas.curso(id(curso))], "pergunta:nova", pergunta);
-  emitir(
-    [salas.mentores(id(curso))],
-    "notificacao",
-    {
-      tipo: "nova-pergunta",
-      pergunta: { _id: pergunta._id, titulo: pergunta.titulo },
-      curso: { nome: curso.nome, slug: curso.slug },
-      criadaEm: new Date(),
-    },
-    { exceto: salas.utilizador(id(autorId)) }
-  );
+// Aviso guardado (ver utils/notificacoes.js) enviado a um utilizador, se estiver ligado.
+function notificar(utilizadorId, notificacao) {
+  emitir([salas.utilizador(id(utilizadorId))], "notificacao", notificacao);
 }
 
-// Nova resposta ou complemento: aparece na página da pergunta, atualiza o contador
-// na página do curso e avisa quem segue a pergunta (exceto o próprio autor).
-function respostaCriada({ resposta, pergunta, numRespostas, autorId }) {
+// Nova pergunta: aparece na página do curso. Os avisos aos mentores são criados à parte.
+function perguntaCriada({ pergunta, curso }) {
+  emitir([salas.curso(id(curso))], "pergunta:nova", pergunta);
+}
+
+// Nova resposta ou complemento: aparece na página da pergunta e atualiza o contador
+// na página do curso. Os avisos a quem segue a pergunta são criados à parte.
+function respostaCriada({ resposta, pergunta, numRespostas }) {
   emitir([salas.pergunta(id(pergunta))], "resposta:nova", resposta);
 
   if (!resposta.complementoDe && numRespostas !== undefined) {
@@ -52,20 +46,6 @@ function respostaCriada({ resposta, pergunta, numRespostas, autorId }) {
       numRespostas,
     });
   }
-
-  const seguidores = (pergunta.seguidores || [])
-    .map(String)
-    .filter((s) => s !== id(autorId))
-    .map(salas.utilizador);
-  emitir(seguidores, "notificacao", {
-    tipo: "nova-resposta",
-    complemento: Boolean(resposta.complementoDe),
-    pergunta: { _id: pergunta._id, titulo: pergunta.titulo },
-    curso: { nome: pergunta.curso.nome, slug: pergunta.curso.slug },
-    resposta: { _id: resposta._id },
-    autor: { nome: resposta.autor?.nome },
-    criadaEm: new Date(),
-  });
 }
 
 // Voto dado ou retirado.
@@ -132,6 +112,7 @@ function moderacaoResolvida({ tipoAlvo, alvo, decisao, estado, denunciasResolvid
 module.exports = {
   definirIo,
   salas,
+  notificar,
   perguntaCriada,
   respostaCriada,
   votosAtualizados,

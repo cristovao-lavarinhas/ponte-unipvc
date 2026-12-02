@@ -1,7 +1,7 @@
 const path = require("path");
 const swaggerJsdoc = require("swagger-jsdoc");
 const { version } = require("../package.json");
-const { SIGLAS_ESCOLAS, MOTIVOS_DENUNCIA } = require("../utils/constantes");
+const { SIGLAS_ESCOLAS, MOTIVOS_DENUNCIA, TEMAS } = require("../utils/constantes");
 
 // O glob do swagger-jsdoc não aceita "\" do Windows.
 const ficheirosRotas = path.join(__dirname, "../routes/*.js").replace(/\\/g, "/");
@@ -23,6 +23,7 @@ const especificacao = swaggerJsdoc({
       { name: "Respostas", description: "Respostas e complementos dos mentores" },
       { name: "Denúncias", description: "Denúncia de perguntas e respostas" },
       { name: "Moderação", description: "Fila e decisões dos moderadores" },
+      { name: "Notificações", description: "Avisos sobre respostas e perguntas novas" },
     ],
     components: {
       securitySchemes: {
@@ -174,12 +175,55 @@ const especificacao = swaggerJsdoc({
             anoCurricular: { type: "integer", description: "Só mentores", example: 3 },
           },
         },
+        Notificacao: {
+          type: "object",
+          properties: {
+            _id: { type: "string" },
+            tipo: { type: "string", enum: ["nova-resposta", "complemento", "nova-pergunta"] },
+            lida: { type: "boolean" },
+            criadaEm: { type: "string", format: "date-time" },
+            autor: {
+              type: "object",
+              nullable: true,
+              properties: { nome: { type: "string", example: "Rui Fernandes" } },
+            },
+            pergunta: {
+              type: "object",
+              properties: { _id: { type: "string" }, titulo: { type: "string" } },
+            },
+            curso: {
+              type: "object",
+              properties: { nome: { type: "string" }, slug: { type: "string" } },
+            },
+            resposta: { type: "object", properties: { _id: { type: "string" } } },
+          },
+        },
+        EstatisticasGerais: {
+          type: "object",
+          properties: {
+            mentoresVerificados: { type: "integer", example: 12 },
+            perguntas: { type: "integer", example: 48 },
+            perguntasEsclarecidas: { type: "integer", example: 40 },
+            tempoMedioRespostaMinutos: {
+              type: "integer",
+              nullable: true,
+              description: "null enquanto não houver perguntas respondidas",
+              example: 170,
+            },
+          },
+        },
+        Tema: {
+          type: "string",
+          enum: TEMAS,
+          example: "carga-de-trabalho",
+        },
         Pergunta: {
           type: "object",
           properties: {
             _id: { type: "string" },
             titulo: { type: "string", example: "O primeiro ano tem muita matemática?" },
             texto: { type: "string" },
+            tema: { $ref: "#/components/schemas/Tema" },
             autor: { $ref: "#/components/schemas/AutorPublico" },
             votos: { type: "integer", example: 4 },
             numRespostas: { type: "integer", example: 2 },
@@ -258,6 +302,10 @@ const especificacao = swaggerJsdoc({
               minLength: 10,
               maxLength: 150,
               example: "O primeiro ano tem muita matemática?",
+            },
+            tema: {
+              allOf: [{ $ref: "#/components/schemas/Tema" }],
+              description: 'Por omissão "outro"',
             },
             texto: {
               type: "string",

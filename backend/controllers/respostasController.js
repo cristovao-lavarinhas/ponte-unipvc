@@ -4,6 +4,7 @@ const Resposta = require("../models/Resposta");
 const { criarHandlersVoto } = require("./votosController");
 const { CAMPOS_AUTOR, respostaPublica } = require("../utils/apresentacao");
 const eventos = require("../tempo-real/eventos");
+const notificacoes = require("../utils/notificacoes");
 
 // POST /api/perguntas/:id/respostas
 // Só mentores com email confirmado e do mesmo curso da pergunta (verificado nas rotas e aqui).
@@ -65,12 +66,9 @@ async function criarResposta(req, res) {
   await resposta.populate("autor", CAMPOS_AUTOR);
   const dados = resposta.toJSON();
 
-  eventos.respostaCriada({
-    resposta: respostaPublica(dados),
-    pergunta,
-    numRespostas,
-    autorId: mentor._id,
-  });
+  const publica = respostaPublica(dados);
+  eventos.respostaCriada({ resposta: publica, pergunta, numRespostas });
+  notificacoes.novaResposta({ resposta: publica, pergunta, autorId: mentor._id });
 
   res.status(201).json(respostaPublica(dados, { votadas: new Set(), utilizador: mentor }));
 }

@@ -2,7 +2,7 @@ const express = require("express");
 const { votarResposta, retirarVotoResposta } = require("../controllers/respostasController");
 const { criarHandlerDenuncia } = require("../controllers/denunciasController");
 const Resposta = require("../models/Resposta");
-const { autenticar } = require("../middleware/autenticacao");
+const { autenticar, exigirEmailVerificado } = require("../middleware/autenticacao");
 const { limitePorUtilizador } = require("../middleware/limites");
 
 const router = express.Router();
@@ -44,8 +44,8 @@ const router = express.Router();
  *       404:
  *         $ref: '#/components/responses/NaoEncontrado'
  */
-router.post("/:id/voto", autenticar, votarResposta);
-router.delete("/:id/voto", autenticar, retirarVotoResposta);
+router.post("/:id/voto", autenticar, exigirEmailVerificado, votarResposta);
+router.delete("/:id/voto", autenticar, exigirEmailVerificado, retirarVotoResposta);
 
 /**
  * @openapi
@@ -93,6 +93,7 @@ router.delete("/:id/voto", autenticar, retirarVotoResposta);
 router.post(
   "/:id/denuncias",
   autenticar,
+  exigirEmailVerificado,
   limitePorUtilizador({
     windowMs: 60 * 60 * 1000,
     limit: 20,

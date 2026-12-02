@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { BadgeCheck, GraduationCap, MailCheck } from "lucide-react";
 import { api } from "../api/cliente";
 import { useSessao } from "../contexto/Sessao";
@@ -11,7 +11,7 @@ const TIPOS = [
   { id: "mentor", rotulo: "Sou aluno do IPVC", icone: BadgeCheck, texto: "Quero responder como mentor" },
 ];
 
-function ConfirmarEmail({ email, link }) {
+function ConfirmarEmail({ email, link, papel, enviado, voltar }) {
   return (
     <div className="text-center">
       <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-blue-50 text-blue-700">
@@ -19,8 +19,13 @@ function ConfirmarEmail({ email, link }) {
       </span>
       <h1 className="mt-4 text-2xl font-bold tracking-tight">Confirma o teu email</h1>
       <p className="mt-2 text-slate-600">
-        Enviámos um link para <strong>{email}</strong>. Depois de confirmares, já podes responder às perguntas do teu
-        curso.
+        {enviado ? "Enviámos" : "Vamos enviar"} um link para <strong>{email}</strong>.{" "}
+        {papel === "mentor"
+          ? "Depois de confirmares, já podes responder às perguntas do teu curso."
+          : "Depois de confirmares, já podes fazer perguntas, votar e seguir as perguntas que te interessam."}
+      </p>
+      <p className="mt-2 text-sm text-slate-500">
+        Não chegou? Vê a pasta de spam ou pede um novo link no aviso laranja no topo da página.
       </p>
       {link && (
         <div className="mt-5 rounded-xl border border-dashed border-orange-300 bg-orange-50 p-4 text-left text-sm text-orange-900">
@@ -31,8 +36,8 @@ function ConfirmarEmail({ email, link }) {
           </a>
         </div>
       )}
-      <Link to="/" className={classesBotao("secundario", "mt-6")}>
-        Continuar para a página inicial
+      <Link to={voltar} className={classesBotao("secundario", "mt-6")}>
+        Continuar
       </Link>
     </div>
   );
@@ -60,7 +65,6 @@ function SessaoJaIniciada({ utilizador, sair }) {
 
 export default function Registo() {
   const { registar, utilizador, sair } = useSessao();
-  const navigate = useNavigate();
   const [params] = useSearchParams();
   const [papel, setPapel] = useState(params.get("papel") === "mentor" ? "mentor" : "candidato");
   const [dados, setDados] = useState({ nome: "", email: "", password: "", curso: "", anoCurricular: "" });
@@ -86,8 +90,8 @@ export default function Registo() {
         if (dados.anoCurricular) corpo.anoCurricular = Number(dados.anoCurricular);
       }
       const resposta = await registar(corpo);
-      if (papel === "mentor") setConfirmar({ email: corpo.email, link: resposta.linkVerificacao });
-      else navigate(destinoSeguro(params.get("voltar")), { replace: true });
+      // Todas as contas confirmam o email antes de participar.
+      setConfirmar({ email: corpo.email, link: resposta.linkVerificacao, papel, enviado: resposta.emailEnviado });
     } catch (err) {
       setErro(err.message);
     } finally {
@@ -99,7 +103,7 @@ export default function Registo() {
     <div className="mx-auto max-w-lg px-4 py-12">
       <Cartao className="p-6 sm:p-8">
         {confirmar ? (
-          <ConfirmarEmail {...confirmar} />
+          <ConfirmarEmail {...confirmar} voltar={destinoSeguro(params.get("voltar"))} />
         ) : utilizador ? (
           <SessaoJaIniciada utilizador={utilizador} sair={sair} />
         ) : (
@@ -135,7 +139,11 @@ export default function Registo() {
               </Campo>
               <Campo
                 rotulo={papel === "mentor" ? "Email institucional" : "Email"}
-                ajuda={papel === "mentor" ? "Tem de terminar em @ipvc.pt. Vais receber um link de confirmação." : undefined}
+                ajuda={
+                  papel === "mentor"
+                    ? "Tem de terminar em @ipvc.pt. Vais receber um link de confirmação."
+                    : "Vais receber um link para confirmar que és tu."
+                }
               >
                 <input
                   type="email"

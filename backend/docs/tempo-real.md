@@ -69,15 +69,18 @@ socket.emit("curso:entrar", "engenharia-informatica", (r) => console.log(r)); //
 
 ```js
 // A quem segue a pergunta (nunca ao autor da resposta)
-{ tipo: "nova-resposta", complemento: false,
+{ _id, tipo: "nova-resposta" | "complemento", lida: false,
   pergunta: { _id, titulo }, curso: { nome, slug },
   resposta: { _id }, autor: { nome }, criadaEm }
 
 // Aos mentores com email confirmado do curso (nunca a quem perguntou)
-{ tipo: "nova-pergunta", pergunta: { _id, titulo }, curso: { nome, slug }, criadaEm }
+{ _id, tipo: "nova-pergunta", lida: false,
+  pergunta: { _id, titulo }, curso: { nome, slug }, autor: { nome }, criadaEm }
 ```
 
-As notificações só chegam a quem está ligado no momento. Ainda não ficam guardadas.
+Os avisos ficam guardados na base de dados, por isso quem não estava ligado vê-os depois em
+`GET /api/notificacoes` (o sino no cabeçalho). O `_id` é o mesmo da API, para marcar como lido com
+`POST /api/notificacoes/:id/lida`. Os avisos apagam-se ao fim de 90 dias.
 
 ### Moderação (só moderadores)
 

@@ -1,7 +1,7 @@
 const express = require("express");
 const { listarCursos, obterCurso } = require("../controllers/cursosController");
 const { listarPerguntasDoCurso, criarPergunta } = require("../controllers/perguntasController");
-const { autenticar, autenticacaoOpcional } = require("../middleware/autenticacao");
+const { autenticar, autenticacaoOpcional, exigirEmailVerificado } = require("../middleware/autenticacao");
 const { limitePorUtilizador } = require("../middleware/limites");
 
 const router = express.Router();
@@ -98,6 +98,18 @@ router.get("/:slug", obterCurso);
  *         description: Só perguntas ainda sem resposta (útil para mentores)
  *         schema: { type: boolean, default: false }
  *       - in: query
+ *         name: tema
+ *         description: Só perguntas deste tema
+ *         schema:
+ *           $ref: '#/components/schemas/Tema'
+ *       - in: query
+ *         name: q
+ *         description: |
+ *           Pesquisa por palavras no título e no texto (até 100 caracteres).
+ *           Todas as palavras têm de aparecer. Ignora maiúsculas e acentos e aceita
+ *           plurais e palavras incompletas.
+ *         schema: { type: string, example: "computador" }
+ *       - in: query
  *         name: pagina
  *         schema: { type: integer, minimum: 1, default: 1 }
  *       - in: query
@@ -150,6 +162,7 @@ router.get("/:slug/perguntas", autenticacaoOpcional, listarPerguntasDoCurso);
 router.post(
   "/:slug/perguntas",
   autenticar,
+  exigirEmailVerificado,
   limitePorUtilizador({
     windowMs: 60 * 60 * 1000,
     limit: 10,

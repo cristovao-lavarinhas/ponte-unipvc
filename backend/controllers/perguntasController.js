@@ -4,6 +4,9 @@ const Resposta = require("../models/Resposta");
 const { idsVotados, criarHandlersVoto } = require("./votosController");
 const { CAMPOS_AUTOR, perguntaPublica, respostaPublica } = require("../utils/apresentacao");
 const eventos = require("../tempo-real/eventos");
+const notificacoes = require("../utils/notificacoes");
+const { TEMAS } = require("../utils/constantes");
+const { filtroPesquisa } = require("../utils/pesquisa");
 
 const ORDENACOES = {
   votos: { votos: -1, createdAt: -1 },
@@ -11,6 +14,7 @@ const ORDENACOES = {
 };
 const LIMITE_POR_OMISSAO = 20;
 const LIMITE_MAXIMO = 50;
+const PESQUISA_MAX = 100;
 
 function inteiroPositivo(valor, omissao) {
   if (valor === undefined) return omissao;
@@ -22,7 +26,7 @@ async function cursoPorSlug(slug) {
   return Curso.findOne({ slug, ativo: true }).select("nome slug escola").lean();
 }
 
-// GET /api/cursos/:slug/perguntas?ordem=votos|recentes&semResposta=true&pagina=1&limite=20
+// GET /api/cursos/:slug/perguntas?ordem=votos|recentes&semResposta=true&tema=aulas&q=texto&pagina=1&limite=20
 async function listarPerguntasDoCurso(req, res) {
   const curso = await cursoPorSlug(req.params.slug);
   if (!curso) return res.status(404).json({ erro: `Curso não encontrado: ${req.params.slug}` });
@@ -42,6 +46,21 @@ async function listarPerguntasDoCurso(req, res) {
 
   const filtro = { curso: curso._id, estado: "visivel" };
   if (req.query.semResposta === "true") filtro.numRespostas = 0;
+
+  const { tema, q } = req.query;
+  if (tema !== undefined) {
+    if (!TEMAS.includes(tema)) {
+      return res.status(400).json({ erro: `Tema inválido. Valores possíveis: ${TEMAS.join(", ")}` });
+    }
+    filtro.tema = tema;
+  }
+  if (q !== undefined) {
+    if (typeof q !== "string" || q.trim().length > PESQUISA_MAX) {
+      return res.status(400).json({ erro: `A pesquisa tem de ser texto com até ${PESQUISA_MAX} caracteres` });
+    }
+    const pesquisa = filtroPesquisa(q);
+    if (pesquisa) Object.assign(filtro, pesquisa);
+  }
 
   const [perguntas, total] = await Promise.all([
     Pergunta.find(filtro)
@@ -72,9 +91,13 @@ async function criarPergunta(req, res) {
   const curso = await cursoPorSlug(req.params.slug);
   if (!curso) return res.status(404).json({ erro: `Curso não encontrado: ${req.params.slug}` });
 
-  const { titulo, texto } = req.body || {};
-  if (typeof titulo !== "string" || (texto !== undefined && typeof texto !== "string")) {
-    return res.status(400).json({ erro: "O título (e o texto, se existir) têm de ser texto" });
+  const { titulo, texto, tema } = req.body || {};
+  if (
+    typeof titulo !== "string" ||
+    (texto !== undefined && typeof texto !== "string") ||
+    (tema !== undefined && typeof tema !== "string")
+  ) {
+    return res.status(400).json({ erro: "O título (e o texto e o tema, se existirem) têm de ser texto" });
   }
 
   const autor = req.utilizador;
@@ -83,6 +106,7 @@ async function criarPergunta(req, res) {
     autor: autor._id,
     titulo,
     texto,
+    tema,
     // Quem pergunta passa a seguir a pergunta, para ser avisado das respostas.
     seguidores: [autor._id],
   });
@@ -91,10 +115,71 @@ async function criarPergunta(req, res) {
   const dados = pergunta.toJSON();
 
   // Para os outros (página do curso e mentores) vai sem os campos pessoais votada/seguida.
-  eventos.perguntaCriada({ pergunta: perguntaPublica(dados), curso, autorId: autor._id });
+  const publica = perguntaPublica(dados);
+  eventos.perguntaCriada({ pergunta: publica, curso });
+  notificacoes.novaPergunta({ pergunta: publica, curso, autorId: autor._id });
 
   const resultado = perguntaPublica(dados, { votadas: new Set(), utilizador: autor });
   res.status(201).json({ ...resultado, curso });
+}
+
+const PERIODOS_DESTAQUE = { semana: 7, mes: 30, sempre: null };
+const LIMITE_DESTAQUES = 3;
+const MAX_EXCERTO = 280;
+
+function excerto(texto) {
+  if (!texto || texto.length <= MAX_EXCERTO) return texto;
+  return `${texto.slice(0, MAX_EXCERTO).replace(/\s+\S*$/, "")}…`;
+}
+
+// GET /api/perguntas/destaques?periodo=semana|mes|sempre&limite=3
+// Perguntas respondidas mais votadas do período, de todos os cursos, cada uma com a
+// resposta de mentor mais votada (só um excerto).
+async function destaques(req, res) {
+  const periodo = req.query.periodo || "semana";
+  if (!(periodo in PERIODOS_DESTAQUE)) {
+    return res.status(400).json({ erro: "Período inválido. Valores possíveis: semana, mes, sempre" });
+  }
+  const limite = inteiroPositivo(req.query.limite, LIMITE_DESTAQUES);
+  if (!limite || limite > 10) return res.status(400).json({ erro: "O limite tem de estar entre 1 e 10" });
+
+  const filtro = { estado: "visivel", numRespostas: { $gt: 0 } };
+  const dias = PERIODOS_DESTAQUE[periodo];
+  if (dias) filtro.createdAt = { $gte: new Date(Date.now() - dias * 24 * 60 * 60 * 1000) };
+
+  const perguntas = await Pergunta.find(filtro)
+    .sort({ votos: -1, numRespostas: -1, createdAt: -1 })
+    .limit(limite)
+    .select("-seguidores")
+    .populate("curso", "nome slug escola grau")
+    .populate("autor", CAMPOS_AUTOR)
+    .lean();
+
+  // Melhor resposta de cada pergunta: a principal (não complemento) com mais votos.
+  const respostas = await Resposta.find({
+    pergunta: { $in: perguntas.map((p) => p._id) },
+    estado: "visivel",
+    complementoDe: null,
+  })
+    .sort({ votos: -1, createdAt: 1 })
+    .select("pergunta autor texto votos createdAt")
+    .populate("autor", CAMPOS_AUTOR)
+    .lean();
+  const melhores = new Map();
+  for (const r of respostas) {
+    if (!melhores.has(String(r.pergunta))) melhores.set(String(r.pergunta), r);
+  }
+
+  res.json({
+    periodo,
+    perguntas: perguntas.map((p) => {
+      const melhor = melhores.get(String(p._id));
+      return {
+        ...perguntaPublica(p),
+        melhorResposta: melhor ? { ...respostaPublica(melhor), texto: excerto(melhor.texto) } : null,
+      };
+    }),
+  });
 }
 
 // GET /api/perguntas/:id
@@ -156,6 +241,7 @@ const { votar: votarPergunta, retirarVoto: retirarVotoPergunta } = criarHandlers
 );
 
 module.exports = {
+  destaques,
   listarPerguntasDoCurso,
   criarPergunta,
   obterPergunta,

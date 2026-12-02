@@ -48,3 +48,16 @@ export const MOTIVOS_DENUNCIA = [
 ];
 
 export const NOMES_MOTIVOS = Object.fromEntries(MOTIVOS_DENUNCIA);
+
+// Temas das perguntas (os mesmos valores do backend).
+export const TEMAS = [
+  ["aulas", "Aulas"],
+  ["carga-de-trabalho", "Carga de trabalho"],
+  ["saidas-profissionais", "Saídas profissionais"],
+  ["vida-na-cidade", "Vida na cidade"],
+  ["propinas-e-bolsas", "Propinas e bolsas"],
+  ["praxe-e-integracao", "Praxe e integração"],
+  ["outro", "Outro"],
+];
+
+export const NOMES_TEMAS = Object.fromEntries(TEMAS);

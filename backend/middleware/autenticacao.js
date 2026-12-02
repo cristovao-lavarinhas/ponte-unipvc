@@ -62,7 +62,9 @@ function exigirPapel(...papeis) {
 // Usar depois de autenticar: só contas com email confirmado.
 function exigirEmailVerificado(req, res, next) {
   if (!req.utilizador.emailVerificado) {
-    return res.status(403).json({ erro: "Confirma primeiro o teu email" });
+    return res.status(403).json({
+      erro: "Confirma primeiro o teu email. Procura o link que te enviámos (vê também o spam).",
+    });
   }
   next();
 }
