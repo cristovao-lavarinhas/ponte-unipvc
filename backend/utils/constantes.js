@@ -19,8 +19,22 @@ const ESTADOS_CONTEUDO = ["visivel", "oculta"];
 
 const MOTIVOS_DENUNCIA = ["spam", "ofensivo", "dados-pessoais", "informacao-falsa", "outro"];
 
+// Temas das perguntas (filtros na página do curso). "outro" é o valor por omissão.
+const TEMAS = [
+  "aulas",
+  "carga-de-trabalho",
+  "saidas-profissionais",
+  "vida-na-cidade",
+  "propinas-e-bolsas",
+  "praxe-e-integracao",
+  "outro",
+];
+
 // Email institucional exigido aos mentores.
 const DOMINIO_INSTITUCIONAL = /@ipvc\.pt$/i;
+
+// Contas criadas pelo seed de demonstração (npm run seed:demo). Ficam de fora das estatísticas.
+const EMAILS_DEMO = /(@demo\.ponte$)|(^demo\..+@ipvc\.pt$)/;
 
 module.exports = {
   ESCOLAS,
@@ -29,5 +43,7 @@ module.exports = {
   TIPOS_ALVO,
   ESTADOS_CONTEUDO,
   MOTIVOS_DENUNCIA,
+  TEMAS,
   DOMINIO_INSTITUCIONAL,
+  EMAILS_DEMO,
 };

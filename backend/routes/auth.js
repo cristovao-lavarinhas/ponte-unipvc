@@ -43,7 +43,9 @@ const limiteReenvio = limitePorUtilizador({
  *     summary: Cria uma conta de candidato ou mentor
  *     description: |
  *       Os mentores têm de usar um email @ipvc.pt e indicar o curso (slug).
- *       Recebem um link para confirmar o email; até lá não podem responder.
+ *       Todas as contas recebem um link para confirmar o email. Até confirmarem podem ler,
+ *       mas não perguntar, responder, votar, seguir nem denunciar.
+ *       `emailEnviado` indica se o email saiu (é `false` sem SMTP configurado).
  *       Contas de moderador não se criam por aqui.
  *     requestBody:
  *       required: true
@@ -141,7 +143,7 @@ router.get("/verificar-email", auth.verificarEmail);
  * /api/auth/reenviar-verificacao:
  *   post:
  *     tags: [Autenticação]
- *     summary: Envia um novo link de confirmação (mentores)
+ *     summary: Envia um novo link de confirmação
  *     security:
  *       - bearerAuth: []
  *     responses:
@@ -152,7 +154,7 @@ router.get("/verificar-email", auth.verificarEmail);
  *             schema:
  *               $ref: '#/components/schemas/Mensagem'
  *       400:
- *         description: Email já confirmado ou conta que não precisa de confirmação
+ *         description: Email já confirmado
  *         content:
  *           application/json:
  *             schema:

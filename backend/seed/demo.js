@@ -18,8 +18,9 @@ const Resposta = require("../models/Resposta");
 const Voto = require("../models/Voto");
 const Denuncia = require("../models/Denuncia");
 
+const { EMAILS_DEMO } = require("../utils/constantes");
+
 const PASSWORD = "demo1234";
-const EMAILS_DEMO = /(@demo\.ponte$)|(^demo\..+@ipvc\.pt$)/;
 
 const UTILIZADORES = [
   { chave: "ana", nome: "Ana Ribeiro", email: "ana@demo.ponte" },
@@ -39,6 +40,7 @@ const PERGUNTAS = [
     curso: "engenharia-informatica",
     autor: "ana",
     titulo: "Venho de Humanidades. Consigo acompanhar as cadeiras de programação?",
+    tema: "aulas",
     texto: "Nunca programei e tenho receio de ficar para trás logo no primeiro semestre. Alguém esteve na mesma situação?",
     dias: 6,
     votos: ["bruno", "carla"],
@@ -63,6 +65,7 @@ const PERGUNTAS = [
     curso: "engenharia-informatica",
     autor: "bruno",
     titulo: "Dá para trabalhar em part-time durante o curso?",
+    tema: "carga-de-trabalho",
     texto: "Preciso de ter um rendimento durante a licenciatura. É realista conciliar?",
     dias: 3,
     votos: ["ana"],
@@ -79,6 +82,7 @@ const PERGUNTAS = [
     curso: "engenharia-informatica",
     autor: "carla",
     titulo: "Vale a pena comprar um portátil novo antes de entrar?",
+    tema: "aulas",
     texto: "O meu computador já tem alguns anos. Devo trocar já ou esperar para ver o que é preciso?",
     dias: 2,
     votos: [],
@@ -95,6 +99,7 @@ const PERGUNTAS = [
     curso: "engenharia-informatica",
     autor: "ana",
     titulo: "Como é a vida em Viana para quem vem de fora?",
+    tema: "vida-na-cidade",
     texto: "Sou de longe e não conheço ninguém na cidade. É fácil integrar-me?",
     dias: 0.2,
     votos: ["carla"],
@@ -104,6 +109,7 @@ const PERGUNTAS = [
     curso: "enfermagem",
     autor: "carla",
     titulo: "Como é a carga de trabalho no primeiro ano?",
+    tema: "carga-de-trabalho",
     texto: "Quero perceber se dá para ter tempo para mais alguma coisa além das aulas.",
     dias: 4,
     votos: ["ana"],
@@ -120,6 +126,7 @@ const PERGUNTAS = [
     curso: "enfermagem",
     autor: "bruno",
     titulo: "Os horários dos estágios são compatíveis com transportes públicos?",
+    tema: "vida-na-cidade",
     texto: "Não tenho carro e gostava de saber como as pessoas costumam fazer.",
     dias: 1,
     votos: [],
@@ -170,7 +177,7 @@ async function criarDemo() {
       papel: u.papel || "candidato",
       curso: u.curso ? cursos[u.curso]._id : undefined,
       anoCurricular: u.anoCurricular,
-      emailVerificado: u.papel === "mentor" || u.papel === "moderador",
+      emailVerificado: true,
     });
     await conta.definirPassword(PASSWORD);
     await conta.save();
@@ -182,6 +189,7 @@ async function criarDemo() {
       curso: cursos[p.curso]._id,
       autor: contas[p.autor]._id,
       titulo: p.titulo,
+      tema: p.tema,
       texto: p.texto,
       seguidores: [contas[p.autor]._id],
       numRespostas: p.respostas.length,

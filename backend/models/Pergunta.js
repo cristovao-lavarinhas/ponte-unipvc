@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const { ESTADOS_CONTEUDO } = require("../utils/constantes");
+const { ESTADOS_CONTEUDO, TEMAS } = require("../utils/constantes");
 
 const perguntaSchema = new mongoose.Schema(
   {
@@ -16,6 +16,11 @@ const perguntaSchema = new mongoose.Schema(
       type: String,
       trim: true,
       maxlength: [2000, "O texto não pode ter mais de 2000 caracteres"],
+    },
+    tema: {
+      type: String,
+      enum: { values: TEMAS, message: "Tema inválido: {VALUE}" },
+      default: "outro",
     },
 
     // Contadores guardados no documento para ordenar sem agregações.
@@ -36,6 +41,8 @@ const perguntaSchema = new mongoose.Schema(
 // Página do curso: mais votadas e mais recentes.
 perguntaSchema.index({ curso: 1, estado: 1, votos: -1, createdAt: -1 });
 perguntaSchema.index({ curso: 1, estado: 1, createdAt: -1 });
+// Filtro por tema na página do curso.
+perguntaSchema.index({ curso: 1, estado: 1, tema: 1, createdAt: -1 });
 // Lista de conteúdos ocultos (moderação).
 perguntaSchema.index({ estado: 1, ocultadaEm: -1 });
 

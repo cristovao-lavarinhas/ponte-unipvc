@@ -15,6 +15,31 @@ const router = express.Router();
 
 /**
  * @openapi
+ * /api/perguntas/destaques:
+ *   get:
+ *     tags: [Perguntas]
+ *     summary: Perguntas mais úteis do período
+ *     description: |
+ *       Pública. Perguntas com pelo menos uma resposta, de todos os cursos, ordenadas por votos.
+ *       Cada uma traz o curso e um excerto da resposta principal mais votada (`melhorResposta`).
+ *     security: []
+ *     parameters:
+ *       - in: query
+ *         name: periodo
+ *         schema: { type: string, enum: [semana, mes, sempre], default: semana }
+ *       - in: query
+ *         name: limite
+ *         schema: { type: integer, minimum: 1, maximum: 10, default: 3 }
+ *     responses:
+ *       200:
+ *         description: Perguntas em destaque
+ *       400:
+ *         $ref: '#/components/responses/DadosInvalidos'
+ */
+router.get("/destaques", perguntas.destaques);
+
+/**
+ * @openapi
  * /api/perguntas/{id}:
  *   get:
  *     tags: [Perguntas]
@@ -131,8 +156,8 @@ router.post(
  *       404:
  *         $ref: '#/components/responses/NaoEncontrado'
  */
-router.post("/:id/seguir", autenticar, perguntas.seguirPergunta);
-router.delete("/:id/seguir", autenticar, perguntas.deixarDeSeguirPergunta);
+router.post("/:id/seguir", autenticar, exigirEmailVerificado, perguntas.seguirPergunta);
+router.delete("/:id/seguir", autenticar, exigirEmailVerificado, perguntas.deixarDeSeguirPergunta);
 
 /**
  * @openapi
@@ -171,8 +196,8 @@ router.delete("/:id/seguir", autenticar, perguntas.deixarDeSeguirPergunta);
  *       404:
  *         $ref: '#/components/responses/NaoEncontrado'
  */
-router.post("/:id/voto", autenticar, perguntas.votarPergunta);
-router.delete("/:id/voto", autenticar, perguntas.retirarVotoPergunta);
+router.post("/:id/voto", autenticar, exigirEmailVerificado, perguntas.votarPergunta);
+router.delete("/:id/voto", autenticar, exigirEmailVerificado, perguntas.retirarVotoPergunta);
 
 /**
  * @openapi
@@ -220,6 +245,7 @@ router.delete("/:id/voto", autenticar, perguntas.retirarVotoPergunta);
 router.post(
   "/:id/denuncias",
   autenticar,
+  exigirEmailVerificado,
   limitePorUtilizador({
     windowMs: 60 * 60 * 1000,
     limit: 20,

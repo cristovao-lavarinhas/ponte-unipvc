@@ -51,17 +51,16 @@ async function registar(req, res) {
   const utilizador = new Utilizador(dados);
   await utilizador.definirPassword(password);
 
-  let url;
-  if (papel === "mentor") {
-    url = await enviarEmailVerificacao(utilizador, utilizador.gerarTokenVerificacao());
-  }
-
+  // Todas as contas confirmam o email (para afastar contas falsas e bots).
+  const token = utilizador.gerarTokenVerificacao();
   await utilizador.save();
+  const { url, enviado } = await enviarEmailVerificacao(utilizador, token);
 
   res.status(201).json({
     utilizador: await utilizadorParaResposta(utilizador),
     token: gerarJwt(utilizador),
-    ...(url ? linkNaResposta(url) : {}),
+    emailEnviado: enviado,
+    ...linkNaResposta(url),
   });
 }
 
@@ -108,7 +107,12 @@ async function verificarEmail(req, res) {
   utilizador.tokenVerificacaoExpira = undefined;
   await utilizador.save();
 
-  res.json({ mensagem: "Email confirmado. Já podes responder a perguntas." });
+  res.json({
+    mensagem:
+      utilizador.papel === "mentor"
+        ? "Email confirmado. Já podes responder às perguntas do teu curso."
+        : "Email confirmado. Já podes fazer perguntas, votar e seguir perguntas.",
+  });
 }
 
 // POST /api/auth/reenviar-verificacao (autenticado)
@@ -118,14 +122,20 @@ async function reenviarVerificacao(req, res) {
   if (utilizador.emailVerificado) {
     return res.status(400).json({ erro: "O email já está confirmado" });
   }
-  if (utilizador.papel !== "mentor") {
-    return res.status(400).json({ erro: "Só os mentores precisam de confirmar o email" });
-  }
 
-  const url = await enviarEmailVerificacao(utilizador, utilizador.gerarTokenVerificacao());
+  const token = utilizador.gerarTokenVerificacao();
   await utilizador.save();
+  const { url, enviado } = await enviarEmailVerificacao(utilizador, token);
 
-  res.json({ mensagem: `Enviámos um novo link para ${utilizador.email}`, ...linkNaResposta(url) });
+  res.json({
+    mensagem: enviado
+      ? `Enviámos um novo link para ${utilizador.email}`
+      : process.env.SMTP_HOST
+        ? "Não foi possível enviar o email. Tenta mais tarde."
+        : "O envio de emails não está configurado neste servidor.",
+    emailEnviado: enviado,
+    ...linkNaResposta(url),
+  });
 }
 
 // GET /api/auth/eu (autenticado)
