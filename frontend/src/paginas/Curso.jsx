@@ -10,11 +10,14 @@ import {
   MessageSquarePlus,
   Sparkles,
   CircleHelp,
+  Search,
+  SearchX,
+  X,
 } from "lucide-react";
 import { api } from "../api/cliente";
 import { useEvento, useSala } from "../api/tempoReal";
 import { useSessao } from "../contexto/Sessao";
-import { ESCOLAS, plural, tempoRelativo } from "../utils/formatar";
+import { ESCOLAS, NOMES_TEMAS, TEMAS, plural, tempoRelativo } from "../utils/formatar";
 import BotaoVoto from "../componentes/BotaoVoto";
 import {
   Avatar,
@@ -52,6 +55,7 @@ function IndicadorDireto() {
 function FormPergunta({ slug, onCriada, onCancelar }) {
   const [titulo, setTitulo] = useState("");
   const [texto, setTexto] = useState("");
+  const [tema, setTema] = useState("");
   const [erro, setErro] = useState(null);
   const [aEnviar, setAEnviar] = useState(false);
 
@@ -62,7 +66,7 @@ function FormPergunta({ slug, onCriada, onCancelar }) {
     try {
       const pergunta = await api(`/api/cursos/${slug}/perguntas`, {
         metodo: "POST",
-        corpo: { titulo: titulo.trim(), ...(texto.trim() ? { texto: texto.trim() } : {}) },
+        corpo: { titulo: titulo.trim(), tema, ...(texto.trim() ? { texto: texto.trim() } : {}) },
       });
       onCriada(pergunta);
     } catch (err) {
@@ -86,6 +90,20 @@ function FormPergunta({ slug, onCriada, onCancelar }) {
         />
         <p className="mt-1 text-right text-xs text-slate-400">{titulo.length}/150</p>
       </div>
+      <select
+        value={tema}
+        onChange={(e) => setTema(e.target.value)}
+        required
+        className={`${classesInput} sm:max-w-xs`}
+        aria-label="Tema da pergunta"
+      >
+        <option value="">Escolhe o tema…</option>
+        {TEMAS.map(([valor, nome]) => (
+          <option key={valor} value={valor}>
+            {nome}
+          </option>
+        ))}
+      </select>
       <textarea
         value={texto}
         onChange={(e) => setTexto(e.target.value)}
@@ -129,6 +147,7 @@ function CartaoPergunta({ pergunta, onAlterada }) {
           {autor?.papel === "mentor" && <BadgeCheck className="size-3.5 text-blue-600" aria-label="Mentor" />}
           <span aria-hidden>·</span>
           <span>{tempoRelativo(pergunta.createdAt)}</span>
+          {pergunta.tema && pergunta.tema !== "outro" && <Etiqueta cor="azul">{NOMES_TEMAS[pergunta.tema]}</Etiqueta>}
           {pergunta.nova && <Etiqueta cor="laranja">Nova</Etiqueta>}
         </p>
         <Link to={`/perguntas/${pergunta._id}`} className="mt-1 block">
@@ -146,7 +165,7 @@ function CartaoPergunta({ pergunta, onAlterada }) {
           </span>
           <Link
             to={`/perguntas/${pergunta._id}`}
-            className="inline-flex items-center gap-1 font-semibold text-blue-700 hover:underline"
+            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-semibold text-blue-700 hover:underline"
           >
             Ver discussão
             <ArrowRight className="size-4" aria-hidden />
@@ -167,8 +186,24 @@ export default function Curso() {
   const [lista, setLista] = useState(null);
   const [aCarregarMais, setACarregarMais] = useState(false);
   const [aPerguntar, setAPerguntar] = useState(false);
+  const [tema, setTema] = useState("");
+  const [pesquisa, setPesquisa] = useState("");
+  const [termo, setTermo] = useState("");
+  const filtrado = Boolean(tema || termo);
 
   useSala("curso", slug);
+
+  // Só pesquisa quando a pessoa pára de escrever.
+  useEffect(() => {
+    const t = setTimeout(() => setTermo(pesquisa.trim()), 300);
+    return () => clearTimeout(t);
+  }, [pesquisa]);
+
+  function limparFiltros() {
+    setTema("");
+    setPesquisa("");
+    setTermo("");
+  }
 
   const carregarCurso = useCallback(() => {
     api(`/api/cursos/${slug}`)
@@ -179,12 +214,13 @@ export default function Curso() {
   const carregarPerguntas = useCallback(
     async (pagina = 1) => {
       const { query } = SEPARADORES.find((s) => s.id === separador);
-      const dados = await api(`/api/cursos/${slug}/perguntas?${query}&pagina=${pagina}`);
+      const filtros = `${tema ? `&tema=${tema}` : ""}${termo ? `&q=${encodeURIComponent(termo)}` : ""}`;
+      const dados = await api(`/api/cursos/${slug}/perguntas?${query}${filtros}&pagina=${pagina}`);
       setLista((atual) =>
         pagina === 1 ? dados : { ...dados, perguntas: [...(atual?.perguntas || []), ...dados.perguntas] }
       );
     },
-    [slug, separador]
+    [slug, separador, tema, termo]
   );
 
   useEffect(carregarCurso, [carregarCurso]);
@@ -210,11 +246,13 @@ export default function Curso() {
   function adicionarPergunta(pergunta) {
     if (jaAdicionadas.current.has(pergunta._id)) return;
     jaAdicionadas.current.add(pergunta._id);
+    setCurso((c) => c && { ...c, estatisticas: { ...c.estatisticas, perguntas: c.estatisticas.perguntas + 1 } });
+    // Com pesquisa ativa, ou com um tema diferente escolhido, a pergunta nova não entra na lista.
+    if (termo || (tema && pergunta.tema !== tema)) return;
     setLista((l) => {
       if (!l || l.perguntas.some((p) => p._id === pergunta._id)) return l;
       return { ...l, perguntas: [{ ...pergunta, nova: true }, ...l.perguntas], total: l.total + 1 };
     });
-    setCurso((c) => c && { ...c, estatisticas: { ...c.estatisticas, perguntas: c.estatisticas.perguntas + 1 } });
   }
 
   // Tempo real
@@ -289,7 +327,11 @@ export default function Curso() {
           <Cartao>
             <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
               <p className="text-slate-600">Tens uma dúvida sobre {curso.nome}? Pergunta a quem lá anda.</p>
-              {podePerguntar ? (
+              {podePerguntar && !utilizador.emailVerificado ? (
+                <p className="shrink-0 rounded-lg bg-orange-50 px-3 py-2 text-sm font-medium text-orange-900">
+                  Confirma o teu email para poderes perguntar.
+                </p>
+              ) : podePerguntar ? (
                 !aPerguntar && (
                   <Botao onClick={() => setAPerguntar(true)} className="shrink-0">
                     <MessageSquarePlus className="size-4" aria-hidden />
@@ -312,11 +354,34 @@ export default function Curso() {
                 onCancelar={() => setAPerguntar(false)}
                 onCriada={(p) => {
                   setAPerguntar(false);
-                  adicionarPergunta(p);
+                  // Quem acabou de perguntar tem de ver a sua pergunta, mesmo com filtros ativos.
+                  if (filtrado) {
+                    // O evento em tempo real pode ter chegado antes e já ter contado a pergunta.
+                    if (!jaAdicionadas.current.has(p._id)) {
+                      jaAdicionadas.current.add(p._id);
+                      setCurso((c) => c && { ...c, estatisticas: { ...c.estatisticas, perguntas: c.estatisticas.perguntas + 1 } });
+                    }
+                    limparFiltros();
+                  } else {
+                    adicionarPergunta(p);
+                  }
                 }}
               />
             )}
           </Cartao>
+
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
+            <input
+              type="search"
+              value={pesquisa}
+              onChange={(e) => setPesquisa(e.target.value)}
+              maxLength={100}
+              placeholder="Pesquisar dúvidas sobre cadeiras, horários, ambiente…"
+              className={`${classesInput} pl-9`}
+              aria-label="Pesquisar perguntas deste curso"
+            />
+          </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200">
             <div className="flex gap-1" role="tablist">
@@ -326,7 +391,7 @@ export default function Curso() {
                   role="tab"
                   aria-selected={separador === id}
                   onClick={() => setSeparador(id)}
-                  className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-semibold transition ${
+                  className={`-mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-semibold transition ${
                     separador === id
                       ? "border-blue-600 text-blue-700"
                       : "border-transparent text-slate-500 hover:text-slate-800"
@@ -340,8 +405,42 @@ export default function Curso() {
             {lista && <span className="pb-2 text-xs text-slate-500">{plural(lista.total, "pergunta", "perguntas")}</span>}
           </div>
 
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" aria-label="Filtrar por tema">
+            {[["", "Todos"], ...TEMAS].map(([valor, nome]) => (
+              <button
+                key={valor || "todos"}
+                type="button"
+                aria-pressed={tema === valor}
+                onClick={() => setTema(valor)}
+                className={`shrink-0 rounded-full border px-3 py-1 text-sm font-medium transition ${
+                  tema === valor
+                    ? "border-slate-900 bg-slate-900 text-white"
+                    : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900"
+                }`}
+              >
+                {nome}
+              </button>
+            ))}
+          </div>
+
           {!lista ? (
             <Carregando texto="A carregar perguntas…" />
+          ) : lista.perguntas.length === 0 && filtrado ? (
+            <EstadoVazio icone={SearchX} titulo="Nenhuma pergunta encontrada">
+              <p>
+                {termo ? `Não há perguntas com «${termo}»` : "Não há perguntas"}
+                {tema ? ` no tema ${NOMES_TEMAS[tema]}` : ""}
+                {separador === "sem-resposta" ? " sem resposta" : ""}.
+              </p>
+              <button
+                type="button"
+                onClick={limparFiltros}
+                className="mt-2 inline-flex items-center gap-1 font-semibold text-blue-700 hover:underline"
+              >
+                <X className="size-4" aria-hidden />
+                Limpar filtros
+              </button>
+            </EstadoVazio>
           ) : lista.perguntas.length === 0 ? (
             <EstadoVazio
               icone={separador === "sem-resposta" ? BadgeCheck : MessageSquarePlus}

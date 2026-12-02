@@ -4,17 +4,18 @@ import { LogOut, MailWarning, ShieldCheck } from "lucide-react";
 import { useSessao } from "../contexto/Sessao";
 import { api } from "../api/cliente";
 import { Avatar, classesBotao } from "./ui";
+import SinoNotificacoes from "./SinoNotificacoes";
 
 const NOMES_PAPEL = { candidato: "Candidato", mentor: "Mentor", moderador: "Moderador" };
 
-function AvisoConfirmarEmail() {
+function AvisoConfirmarEmail({ papel }) {
   const [estado, setEstado] = useState(null);
 
   async function reenviar() {
     setEstado("a enviar");
     try {
       const r = await api("/api/auth/reenviar-verificacao", { metodo: "POST" });
-      setEstado(r.linkVerificacao ? { link: r.linkVerificacao } : "enviado");
+      setEstado(r.linkVerificacao ? { link: r.linkVerificacao } : r.emailEnviado ? "enviado" : { erro: r.mensagem });
     } catch (err) {
       setEstado({ erro: err.message });
     }
@@ -24,7 +25,12 @@ function AvisoConfirmarEmail() {
     <div className="border-b border-orange-200 bg-orange-50">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-sm text-orange-900 sm:px-6 lg:px-8">
         <MailWarning className="size-4 shrink-0" aria-hidden />
-        <span>Confirma o teu email @ipvc.pt para poderes responder a perguntas.</span>
+        <span>
+          {papel === "mentor"
+            ? "Confirma o teu email @ipvc.pt para poderes responder a perguntas."
+            : "Confirma o teu email para poderes perguntar, votar e seguir perguntas."}{" "}
+          Procura o link que te enviámos (vê também o spam).
+        </span>
         {estado === null && (
           <button onClick={reenviar} className="font-semibold underline underline-offset-2">
             Reenviar link
@@ -60,6 +66,9 @@ export default function Cabecalho() {
           <NavLink to="/" end className={ligacao}>
             Cursos
           </NavLink>
+          <NavLink to="/sessoes" className={ligacao}>
+            Sessões ao vivo
+          </NavLink>
           <a href="/#como-funciona" className="text-sm font-medium text-slate-600 hover:text-slate-900">
             Como funciona
           </a>
@@ -73,6 +82,7 @@ export default function Cabecalho() {
         <div className="ml-auto flex items-center gap-2">
           {carregando ? null : utilizador ? (
             <>
+              <SinoNotificacoes />
               <div className="hidden items-center gap-2.5 sm:flex">
                 <Avatar nome={utilizador.nome} mentor={utilizador.papel === "mentor"} tamanho="sm" />
                 <div className="leading-tight">
@@ -106,7 +116,7 @@ export default function Cabecalho() {
           )}
         </div>
       </div>
-      {utilizador?.papel === "mentor" && !utilizador.emailVerificado && <AvisoConfirmarEmail />}
+      {utilizador && !utilizador.emailVerificado && <AvisoConfirmarEmail papel={utilizador.papel} />}
     </header>
   );
 }

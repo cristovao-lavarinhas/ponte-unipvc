@@ -10,6 +10,7 @@ export default function BotaoVoto({ caminho, votos, votada, autorId, onAlterado,
   const navigate = useNavigate();
   const [aEnviar, setAEnviar] = useState(false);
   const proprio = utilizador && String(utilizador._id) === String(autorId);
+  const porConfirmar = utilizador && !utilizador.emailVerificado;
 
   async function alternar() {
     if (!utilizador) return navigate(`/entrar?voltar=${encodeURIComponent(location.pathname)}`);
@@ -24,14 +25,20 @@ export default function BotaoVoto({ caminho, votos, votada, autorId, onAlterado,
     }
   }
 
-  const titulo = proprio ? "Não podes votar no que escreveste" : votada ? "Retirar voto" : "Marcar como útil";
+  const titulo = proprio
+    ? "Não podes votar no que escreveste"
+    : porConfirmar
+      ? "Confirma o teu email para poderes votar"
+      : votada
+        ? "Retirar voto"
+        : "Marcar como útil";
   const ativo = votada ? "border-blue-200 bg-blue-50 text-blue-700" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50";
 
   if (compacto) {
     return (
       <button
         onClick={alternar}
-        disabled={aEnviar || proprio}
+        disabled={aEnviar || proprio || porConfirmar}
         title={titulo}
         aria-pressed={Boolean(votada)}
         className={`flex w-12 shrink-0 flex-col items-center gap-0.5 rounded-xl border py-2 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${ativo}`}
@@ -45,7 +52,7 @@ export default function BotaoVoto({ caminho, votos, votada, autorId, onAlterado,
   return (
     <button
       onClick={alternar}
-      disabled={aEnviar || proprio}
+      disabled={aEnviar || proprio || porConfirmar}
       title={titulo}
       aria-pressed={Boolean(votada)}
       className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${ativo}`}

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { BrowserRouter, Link, Route, Routes, useLocation } from "react-router";
 import { MapPinOff } from "lucide-react";
 import { SessaoProvider } from "./contexto/Sessao";
+import { NotificacoesProvider } from "./contexto/Notificacoes";
 import Cabecalho from "./componentes/Cabecalho";
 import Rodape from "./componentes/Rodape";
 import Notificacoes from "./componentes/Notificacoes";
@@ -13,6 +14,7 @@ import Entrar from "./paginas/Entrar";
 import Registo from "./paginas/Registo";
 import VerificarEmail from "./paginas/VerificarEmail";
 import Moderacao from "./paginas/Moderacao";
+import Sessoes from "./paginas/Sessoes";
 
 // Volta ao topo ao mudar de página (exceto em ligações para secções, ex.: /#como-funciona).
 function TopoAoNavegar() {
@@ -40,24 +42,27 @@ export default function App() {
   return (
     <BrowserRouter>
       <SessaoProvider>
-        <TopoAoNavegar />
-        <div className="flex min-h-screen flex-col">
-          <Cabecalho />
-          <main className="flex-1">
-            <Routes>
-              <Route path="/" element={<Inicio />} />
-              <Route path="/cursos/:slug" element={<Curso />} />
-              <Route path="/perguntas/:id" element={<Pergunta />} />
-              <Route path="/entrar" element={<Entrar />} />
-              <Route path="/registo" element={<Registo />} />
-              <Route path="/verificar-email" element={<VerificarEmail />} />
-              <Route path="/moderacao" element={<Moderacao />} />
-              <Route path="*" element={<NaoEncontrada />} />
-            </Routes>
-          </main>
-          <Rodape />
-        </div>
-        <Notificacoes />
+        <NotificacoesProvider>
+          <TopoAoNavegar />
+          <div className="flex min-h-screen flex-col">
+            <Cabecalho />
+            <main className="flex-1">
+              <Routes>
+                <Route path="/" element={<Inicio />} />
+                <Route path="/cursos/:slug" element={<Curso />} />
+                <Route path="/perguntas/:id" element={<Pergunta />} />
+                <Route path="/entrar" element={<Entrar />} />
+                <Route path="/registo" element={<Registo />} />
+                <Route path="/verificar-email" element={<VerificarEmail />} />
+                <Route path="/sessoes" element={<Sessoes />} />
+                <Route path="/moderacao" element={<Moderacao />} />
+                <Route path="*" element={<NaoEncontrada />} />
+              </Routes>
+            </main>
+            <Rodape />
+          </div>
+          <Notificacoes />
+        </NotificacoesProvider>
       </SessaoProvider>
     </BrowserRouter>
   );

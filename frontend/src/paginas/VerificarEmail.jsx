@@ -30,7 +30,7 @@ export default function VerificarEmail() {
   // não se mostra erro a quem já tem o email confirmado.
   const resultado =
     estado.erro && utilizador?.emailVerificado
-      ? { ok: "O teu email já está confirmado. Já podes responder a perguntas." }
+      ? { ok: "O teu email já está confirmado." }
       : estado;
 
   return (

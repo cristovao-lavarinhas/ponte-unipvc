@@ -14,7 +14,7 @@ import {
 import { api } from "../api/cliente";
 import { useEvento, useSala } from "../api/tempoReal";
 import { useSessao } from "../contexto/Sessao";
-import { plural, tempoRelativo } from "../utils/formatar";
+import { NOMES_TEMAS, plural, tempoRelativo } from "../utils/formatar";
 import BotaoVoto from "../componentes/BotaoVoto";
 import Denunciar from "../componentes/Denunciar";
 import {
@@ -280,7 +280,8 @@ export default function Pergunta() {
   const eMentorDoCurso =
     utilizador?.papel === "mentor" && String(utilizador.curso?._id ?? utilizador.curso) === String(curso._id);
   const podeResponder = eMentorDoCurso && utilizador.emailVerificado;
-  const podeDenunciar = (autor) => Boolean(utilizador) && String(autor?._id) !== String(utilizador._id);
+  const podeDenunciar = (autor) =>
+    Boolean(utilizador?.emailVerificado) && String(autor?._id) !== String(utilizador._id);
   const respondida = pergunta.numRespostas > 0;
 
   return (
@@ -300,6 +301,7 @@ export default function Pergunta() {
       <Cartao className="mt-4 p-5 sm:p-7">
         <div className="flex flex-wrap items-center gap-2">
           <Etiqueta>{curso.escola}</Etiqueta>
+          {pergunta.tema && pergunta.tema !== "outro" && <Etiqueta cor="azul">{NOMES_TEMAS[pergunta.tema]}</Etiqueta>}
           {respondida ? (
             <Etiqueta cor="verde">
               <CircleCheck className="size-3.5" aria-hidden />
@@ -333,7 +335,14 @@ export default function Pergunta() {
             onAlterado={(r) => setPergunta((p) => ({ ...p, ...r }))}
           />
           {utilizador ? (
-            <Botao variante="secundario" className="py-1.5" onClick={alternarSeguir} aCarregar={aSeguir}>
+            <Botao
+              variante="secundario"
+              className="py-1.5"
+              onClick={alternarSeguir}
+              aCarregar={aSeguir}
+              disabled={!utilizador.emailVerificado}
+              title={utilizador.emailVerificado ? undefined : "Confirma o teu email para poderes seguir perguntas"}
+            >
               {pergunta.seguida ? <BellOff className="size-4" aria-hidden /> : <Bell className="size-4" aria-hidden />}
               {pergunta.seguida ? "Deixar de seguir" : "Seguir pergunta"}
             </Botao>
