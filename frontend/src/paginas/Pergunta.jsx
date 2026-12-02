@@ -92,7 +92,7 @@ function CartaoResposta({ resposta, perguntaId, podeResponder, podeDenunciar, on
   return (
     <div
       className={`${
-        complemento ? "rounded-xl border border-slate-200 bg-slate-50 p-4" : "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+        complemento ? "rounded-xl border border-slate-200 bg-slate-50 p-4" : "rounded-2xl border border-slate-200 bg-superficie p-5 shadow-sm"
       } ${resposta.nova ? "acabou-de-chegar" : ""}`}
     >
       <div className="flex items-start gap-3">

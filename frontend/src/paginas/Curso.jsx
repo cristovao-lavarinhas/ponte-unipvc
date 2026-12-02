@@ -414,8 +414,8 @@ export default function Curso() {
                 onClick={() => setTema(valor)}
                 className={`shrink-0 rounded-full border px-3 py-1 text-sm font-medium transition ${
                   tema === valor
-                    ? "border-slate-900 bg-slate-900 text-white"
-                    : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900"
+                    ? "border-slate-900 bg-slate-900 text-slate-50"
+                    : "border-slate-200 bg-superficie text-slate-600 hover:border-slate-300 hover:text-slate-900"
                 }`}
               >
                 {nome}

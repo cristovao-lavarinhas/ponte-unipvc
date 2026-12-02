@@ -5,6 +5,7 @@ import { useSessao } from "../contexto/Sessao";
 import { api } from "../api/cliente";
 import { Avatar, classesBotao } from "./ui";
 import SinoNotificacoes from "./SinoNotificacoes";
+import BotaoTema from "./BotaoTema";
 
 const NOMES_PAPEL = { candidato: "Candidato", mentor: "Mentor", moderador: "Moderador" };
 
@@ -55,11 +56,15 @@ export default function Cabecalho() {
     `text-sm font-medium transition-colors ${isActive ? "text-blue-700" : "text-slate-600 hover:text-slate-900"}`;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-slate-200 bg-superficie/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 sm:h-20 px-4 sm:px-6 lg:px-8">
         <Link to="/" className="flex items-center gap-2.5">
-          <img src="/logo.png" alt="" className="h-12 w-auto sm:h-16" />
-          <span className="whitespace-nowrap text-lg font-bold tracking-tight text-slate-900">Ponte UNIPVC</span>
+          <img src="/logo.png" alt="" className="h-12 w-auto sm:h-16 dark:hidden" />
+          <img src="/logo-escuro.png" alt="" className="hidden h-12 w-auto sm:h-16 dark:block" />
+          {/* No telemóvel o logótipo chega; o nome ocupava o espaço dos botões. */}
+          <span className="whitespace-nowrap text-lg font-bold tracking-tight text-slate-900 max-sm:sr-only">
+            Ponte UNIPVC
+          </span>
         </Link>
 
         <nav className="hidden items-center gap-5 md:flex" aria-label="Principal">
@@ -80,6 +85,7 @@ export default function Cabecalho() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
+          <BotaoTema />
           {carregando ? null : utilizador ? (
             <>
               <SinoNotificacoes />

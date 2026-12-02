@@ -32,7 +32,7 @@ export default function BotaoVoto({ caminho, votos, votada, autorId, onAlterado,
       : votada
         ? "Retirar voto"
         : "Marcar como útil";
-  const ativo = votada ? "border-blue-200 bg-blue-50 text-blue-700" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50";
+  const ativo = votada ? "border-blue-200 bg-blue-50 text-blue-700" : "border-slate-200 bg-superficie text-slate-600 hover:border-slate-300 hover:bg-slate-50";
 
   if (compacto) {
     return (
@@ -59,7 +59,7 @@ export default function BotaoVoto({ caminho, votos, votada, autorId, onAlterado,
     >
       <ThumbsUp className={`size-4 ${votada ? "fill-current" : ""}`} aria-hidden />
       Útil
-      <span className="rounded-full bg-white/70 px-1.5 text-xs">{votos}</span>
+      <span className="rounded-full bg-superficie/70 px-1.5 text-xs">{votos}</span>
     </button>
   );
 }

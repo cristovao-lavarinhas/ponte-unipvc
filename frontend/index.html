@@ -15,6 +15,18 @@
       rel="stylesheet"
     />
     <title>Ponte UNIPVC</title>
+    <script>
+      // Aplica o tema antes de a página aparecer, para não haver um clarão branco no modo escuro.
+      // A escolha é guardada pelo botão do cabeçalho (componentes/BotaoTema.jsx).
+      (function () {
+        var escolha = null;
+        try {
+          escolha = localStorage.getItem("ponte.tema");
+        } catch (e) {}
+        var escuro = escolha ? escolha === "escuro" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.classList.toggle("dark", escuro);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
