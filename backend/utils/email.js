@@ -91,4 +91,48 @@ async function enviarEmailVerificacao(utilizador, token) {
   }
 }
 
-module.exports = { enviarEmailVerificacao };
+function mensagemCodigo(codigo) {
+  return {
+    subject: `${codigo} é o teu código de mentor na Ponte UNIPVC`,
+    text: [
+      "Olá,",
+      "",
+      "Para confirmar que és estudante do IPVC e continuar o registo como mentor, usa este código:",
+      "",
+      codigo,
+      "",
+      "O código é válido durante 10 minutos. Se não pediste este código, ignora este email.",
+    ].join("\n"),
+    html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:auto;color:#131b2e">
+  <h2 style="color:#004ac6;margin-bottom:8px">Ponte UNIPVC</h2>
+  <p>Olá,</p>
+  <p>Para confirmar que és estudante do IPVC e continuar o registo como mentor, usa este código:</p>
+  <p style="margin:24px 0;font-size:32px;font-weight:bold;letter-spacing:8px;color:#004ac6">${codigo}</p>
+  <p style="color:#737686;font-size:13px">O código é válido durante 10 minutos. Se não pediste este código, ignora este email.</p>
+</div>`,
+  };
+}
+
+// Envia o código de 6 dígitos do registo de mentores. Devolve { enviado }.
+async function enviarCodigoMentor(email, codigo) {
+  const smtp = obterTransporte();
+
+  if (!smtp) {
+    console.log(`[email] (sem SMTP configurado) Código de mentor para ${email}: ${codigo}`);
+    return { enviado: false };
+  }
+
+  try {
+    await smtp.sendMail({
+      from: process.env.EMAIL_REMETENTE || process.env.SMTP_USER,
+      to: email,
+      ...mensagemCodigo(codigo),
+    });
+    return { enviado: true };
+  } catch (err) {
+    console.error(`[email] Falhou o envio para ${email}: ${err.message}`);
+    return { enviado: false };
+  }
+}
+
+module.exports = { enviarEmailVerificacao, enviarCodigoMentor };

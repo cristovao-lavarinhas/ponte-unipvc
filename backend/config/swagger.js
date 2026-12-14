@@ -144,6 +144,10 @@ const especificacao = swaggerJsdoc({
             papel: { type: "string", enum: ["candidato", "mentor"], default: "candidato" },
             curso: { type: "string", description: "Slug do curso (obrigatório para mentores)" },
             anoCurricular: { type: "integer", minimum: 1, maximum: 5 },
+            tokenRegisto: {
+              type: "string",
+              description: "Mentores: token de /api/auth/mentor/verificar-codigo (conta nasce com o email confirmado)",
+            },
           },
         },
         LoginPedido: {

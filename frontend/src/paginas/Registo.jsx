@@ -1,17 +1,11 @@
-import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router";
-import { BadgeCheck, GraduationCap, MailCheck } from "lucide-react";
-import { api } from "../api/cliente";
+import { useState } from "react";
+import { Link, Navigate, useSearchParams } from "react-router";
+import { ArrowRight, BadgeCheck, MailCheck } from "lucide-react";
 import { useSessao } from "../contexto/Sessao";
 import { destinoSeguro } from "./Entrar";
 import { Botao, Campo, Cartao, classesBotao, classesInput, MensagemErro } from "../componentes/ui";
 
-const TIPOS = [
-  { id: "candidato", rotulo: "Vou candidatar-me", icone: GraduationCap, texto: "Quero fazer perguntas sobre os cursos" },
-  { id: "mentor", rotulo: "Sou aluno do IPVC", icone: BadgeCheck, texto: "Quero responder como mentor" },
-];
-
-function ConfirmarEmail({ email, link, papel, enviado, voltar }) {
+function ConfirmarEmail({ email, link, enviado, voltar }) {
   return (
     <div className="text-center">
       <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-blue-50 text-blue-700">
@@ -20,9 +14,7 @@ function ConfirmarEmail({ email, link, papel, enviado, voltar }) {
       <h1 className="mt-4 text-2xl font-bold tracking-tight">Confirma o teu email</h1>
       <p className="mt-2 text-slate-600">
         {enviado ? "Enviámos" : "Vamos enviar"} um link para <strong>{email}</strong>.{" "}
-        {papel === "mentor"
-          ? "Depois de confirmares, já podes responder às perguntas do teu curso."
-          : "Depois de confirmares, já podes fazer perguntas, votar e seguir as perguntas que te interessam."}
+        Depois de confirmares, já podes fazer perguntas, votar e seguir as perguntas que te interessam.
       </p>
       <p className="mt-2 text-sm text-slate-500">
         Não chegou? Vê a pasta de spam ou pede um novo link no aviso laranja no topo da página.
@@ -44,7 +36,7 @@ function ConfirmarEmail({ email, link, papel, enviado, voltar }) {
 }
 
 // Com sessão iniciada não faz sentido criar outra conta por cima da atual.
-function SessaoJaIniciada({ utilizador, sair }) {
+export function SessaoJaIniciada({ utilizador, sair }) {
   return (
     <div className="text-center">
       <h1 className="text-2xl font-bold tracking-tight">Já tens sessão iniciada</h1>
@@ -66,16 +58,13 @@ function SessaoJaIniciada({ utilizador, sair }) {
 export default function Registo() {
   const { registar, utilizador, sair } = useSessao();
   const [params] = useSearchParams();
-  const [papel, setPapel] = useState(params.get("papel") === "mentor" ? "mentor" : "candidato");
-  const [dados, setDados] = useState({ nome: "", email: "", password: "", curso: "", anoCurricular: "" });
-  const [cursos, setCursos] = useState([]);
+  const [dados, setDados] = useState({ nome: "", email: "", password: "" });
   const [erro, setErro] = useState(null);
   const [aEnviar, setAEnviar] = useState(false);
   const [confirmar, setConfirmar] = useState(null);
 
-  useEffect(() => {
-    api("/api/cursos").then(setCursos).catch(() => {});
-  }, []);
+  // Os mentores registam-se na página própria (com o código enviado ao email institucional).
+  if (params.get("papel") === "mentor") return <Navigate to="/mentor" replace />;
 
   const alterar = (campo) => (e) => setDados((d) => ({ ...d, [campo]: e.target.value }));
 
@@ -84,14 +73,10 @@ export default function Registo() {
     setErro(null);
     setAEnviar(true);
     try {
-      const corpo = { nome: dados.nome.trim(), email: dados.email.trim(), password: dados.password, papel };
-      if (papel === "mentor") {
-        corpo.curso = dados.curso;
-        if (dados.anoCurricular) corpo.anoCurricular = Number(dados.anoCurricular);
-      }
+      const corpo = { nome: dados.nome.trim(), email: dados.email.trim(), password: dados.password, papel: "candidato" };
       const resposta = await registar(corpo);
       // Todas as contas confirmam o email antes de participar.
-      setConfirmar({ email: corpo.email, link: resposta.linkVerificacao, papel, enviado: resposta.emailEnviado });
+      setConfirmar({ email: corpo.email, link: resposta.linkVerificacao, enviado: resposta.emailEnviado });
     } catch (err) {
       setErro(err.message);
     } finally {
@@ -111,45 +96,27 @@ export default function Registo() {
             <h1 className="text-2xl font-bold tracking-tight">Criar conta</h1>
             <p className="mt-1 text-slate-500">Junta-te à comunidade da Ponte UNIPVC.</p>
 
-            <div className="mt-6 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Tipo de conta">
-              {TIPOS.map(({ id, rotulo, icone: Icone, texto }) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="radio"
-                  aria-checked={papel === id}
-                  onClick={() => setPapel(id)}
-                  className={`rounded-xl border p-3 text-left transition ${
-                    papel === id ? "border-blue-600 bg-blue-50 ring-2 ring-blue-600/20" : "border-slate-200 hover:border-slate-300"
-                  }`}
-                >
-                  <Icone className={`size-5 ${papel === id ? "text-blue-700" : "text-slate-400"}`} aria-hidden />
-                  <p className="mt-2 text-sm font-semibold text-slate-900">{rotulo}</p>
-                  <p className="text-xs text-slate-500">{texto}</p>
-                </button>
-              ))}
-            </div>
+            <Link
+              to="/mentor"
+              className="mt-6 flex items-center gap-3 rounded-xl border border-slate-200 p-3 transition hover:border-blue-300 hover:bg-blue-50"
+            >
+              <BadgeCheck className="size-5 shrink-0 text-blue-700" aria-hidden />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-slate-900">És aluno do IPVC?</span>
+                <span className="block text-xs text-slate-500">Torna-te mentor e responde às perguntas do teu curso.</span>
+              </span>
+              <ArrowRight className="size-4 shrink-0 text-slate-400" aria-hidden />
+            </Link>
 
             <form onSubmit={enviar} className="mt-6 space-y-4">
-              <Campo
-                rotulo="Nome"
-                ajuda={papel === "candidato" ? "Nas tuas perguntas só aparece o primeiro nome." : undefined}
-              >
+              <Campo rotulo="Nome" ajuda="Nas tuas perguntas só aparece o primeiro nome.">
                 <input required maxLength={80} autoComplete="name" value={dados.nome} onChange={alterar("nome")} className={classesInput} />
               </Campo>
-              <Campo
-                rotulo={papel === "mentor" ? "Email institucional" : "Email"}
-                ajuda={
-                  papel === "mentor"
-                    ? "Tem de terminar em @ipvc.pt. Vais receber um link de confirmação."
-                    : "Vais receber um link para confirmar que és tu."
-                }
-              >
+              <Campo rotulo="Email" ajuda="Vais receber um link para confirmar que és tu.">
                 <input
                   type="email"
                   required
                   autoComplete="email"
-                  placeholder={papel === "mentor" ? "nome@ipvc.pt" : ""}
                   value={dados.email}
                   onChange={alterar("email")}
                   className={classesInput}
@@ -167,30 +134,6 @@ export default function Registo() {
                   className={classesInput}
                 />
               </Campo>
-              {papel === "mentor" && (
-                <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
-                  <Campo rotulo="Curso que frequentas">
-                    <select required value={dados.curso} onChange={alterar("curso")} className={classesInput}>
-                      <option value="">Escolhe…</option>
-                      {cursos.map((c) => (
-                        <option key={c.slug} value={c.slug}>
-                          {c.nome} ({c.escola})
-                        </option>
-                      ))}
-                    </select>
-                  </Campo>
-                  <Campo rotulo="Ano">
-                    <select value={dados.anoCurricular} onChange={alterar("anoCurricular")} className={classesInput}>
-                      <option value="">–</option>
-                      {[1, 2, 3, 4, 5].map((a) => (
-                        <option key={a} value={a}>
-                          {a}.º ano
-                        </option>
-                      ))}
-                    </select>
-                  </Campo>
-                </div>
-              )}
               <MensagemErro>{erro}</MensagemErro>
               <Botao type="submit" aCarregar={aEnviar} className="w-full">
                 Criar conta

@@ -1,7 +1,9 @@
 const Curso = require("../models/Curso");
 const Utilizador = require("../models/Utilizador");
+const CodigoMentor = require("../models/CodigoMentor");
 const { gerarJwt } = require("../utils/jwt");
-const { enviarEmailVerificacao } = require("../utils/email");
+const { enviarEmailVerificacao, enviarCodigoMentor } = require("../utils/email");
+const { DOMINIO_INSTITUCIONAL } = require("../utils/constantes");
 
 const PAPEIS_REGISTO = ["candidato", "mentor"];
 const PASSWORD_MIN = 8;
@@ -29,7 +31,7 @@ async function utilizadorParaResposta(utilizador) {
 
 // POST /api/auth/registo
 async function registar(req, res) {
-  const { nome, email, password, papel = "candidato", curso, anoCurricular } = req.body || {};
+  const { nome, email, password, papel = "candidato", curso, anoCurricular, tokenRegisto } = req.body || {};
 
   if (!PAPEIS_REGISTO.includes(papel)) {
     return res.status(400).json({ erro: `Papel inválido no registo: ${papel}` });
@@ -51,7 +53,24 @@ async function registar(req, res) {
   const utilizador = new Utilizador(dados);
   await utilizador.definirPassword(password);
 
-  // Todas as contas confirmam o email (para afastar contas falsas e bots).
+  // Mentor que já confirmou o código de 6 dígitos: a conta nasce com o email confirmado.
+  // Valida-se tudo antes de gastar o token, para não o perder num pedido com erros.
+  if (papel === "mentor" && tokenRegisto) {
+    await utilizador.validate();
+    if (!(await CodigoMentor.consumir(utilizador.email, tokenRegisto))) {
+      return res
+        .status(400)
+        .json({ erro: "A verificação do email expirou. Volta ao passo 2 e pede um novo código." });
+    }
+    utilizador.emailVerificado = true;
+    await utilizador.save();
+    return res.status(201).json({
+      utilizador: await utilizadorParaResposta(utilizador),
+      token: gerarJwt(utilizador),
+    });
+  }
+
+  // As outras contas confirmam o email por link (para afastar contas falsas e bots).
   const token = utilizador.gerarTokenVerificacao();
   await utilizador.save();
   const { url, enviado } = await enviarEmailVerificacao(utilizador, token);
@@ -62,6 +81,44 @@ async function registar(req, res) {
     emailEnviado: enviado,
     ...linkNaResposta(url),
   });
+}
+
+function lerEmail(valor) {
+  return typeof valor === "string" ? valor.trim().toLowerCase() : "";
+}
+
+// POST /api/auth/mentor/codigo
+async function pedirCodigoMentor(req, res) {
+  const email = lerEmail(req.body?.email);
+  if (!/^\S+@\S+\.\S+$/.test(email) || !DOMINIO_INSTITUCIONAL.test(email)) {
+    return res.status(400).json({ erro: "Usa o teu email institucional @alunos.ipvc.pt" });
+  }
+  if (await Utilizador.exists({ email })) {
+    return res.status(409).json({ erro: "Já existe uma conta com este email. Entra com a tua password." });
+  }
+
+  const { codigo, expira } = await CodigoMentor.gerar(email);
+  const { enviado } = await enviarCodigoMentor(email, codigo);
+
+  res.json({
+    expira,
+    emailEnviado: enviado,
+    // Em desenvolvimento devolve o código, para testar sem email.
+    ...(process.env.MOSTRAR_LINK_VERIFICACAO === "true" ? { codigo } : {}),
+  });
+}
+
+// POST /api/auth/mentor/verificar-codigo
+async function verificarCodigoMentor(req, res) {
+  const email = lerEmail(req.body?.email);
+  const codigo = String(req.body?.codigo ?? "").trim();
+  if (!email || !/^\d{6}$/.test(codigo)) {
+    return res.status(400).json({ erro: "Escreve os 6 dígitos do código" });
+  }
+
+  const resultado = await CodigoMentor.confirmar(email, codigo);
+  if (resultado.erro) return res.status(400).json({ erro: resultado.erro });
+  res.json({ tokenRegisto: resultado.tokenRegisto });
 }
 
 // POST /api/auth/login
@@ -143,4 +200,12 @@ async function eu(req, res) {
   res.json(await utilizadorParaResposta(req.utilizador));
 }
 
-module.exports = { registar, login, verificarEmail, reenviarVerificacao, eu };
+module.exports = {
+  registar,
+  pedirCodigoMentor,
+  verificarCodigoMentor,
+  login,
+  verificarEmail,
+  reenviarVerificacao,
+  eu,
+};

@@ -30,8 +30,8 @@ const TEMAS = [
   "outro",
 ];
 
-// Email institucional exigido aos mentores.
-const DOMINIO_INSTITUCIONAL = /@ipvc\.pt$/i;
+// Email institucional exigido aos mentores (@ipvc.pt ou @alunos.ipvc.pt).
+const DOMINIO_INSTITUCIONAL = /@(alunos\.)?ipvc\.pt$/i;
 
 // Contas criadas pelo seed de demonstração (npm run seed:demo). Ficam de fora das estatísticas.
 const EMAILS_DEMO = /(@demo\.ponte$)|(^demo\..+@ipvc\.pt$)/;

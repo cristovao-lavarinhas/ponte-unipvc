@@ -71,7 +71,7 @@ const utilizadorSchema = new mongoose.Schema(
 
 utilizadorSchema.path("email").validate(function (email) {
   return this.papel !== "mentor" || DOMINIO_INSTITUCIONAL.test(email);
-}, "Os mentores têm de usar o email institucional @ipvc.pt");
+}, "Os mentores têm de usar o email institucional @ipvc.pt ou @alunos.ipvc.pt");
 
 utilizadorSchema.methods.definirPassword = async function (password) {
   this.passwordHash = await bcrypt.hash(password, RONDAS_BCRYPT);

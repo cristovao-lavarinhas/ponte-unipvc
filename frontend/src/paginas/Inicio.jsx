@@ -530,9 +530,9 @@ export default function Inicio() {
         <section className="mt-12 flex flex-col items-start gap-4 rounded-3xl bg-gradient-to-r from-marca-700 to-blue-600 px-6 py-8 text-white sm:flex-row sm:items-center sm:justify-between sm:px-10">
           <div>
             <h2 className="text-xl font-semibold">És aluno do IPVC e queres ajudar futuros colegas?</h2>
-            <p className="mt-1 text-marca-100">Regista-te com o teu email @ipvc.pt e responde às perguntas do teu curso.</p>
+            <p className="mt-1 text-marca-100">Regista-te com o teu email @alunos.ipvc.pt e responde às perguntas do teu curso.</p>
           </div>
-          <Link to="/registo?papel=mentor" className={classesBotao("secundario", "shrink-0 text-blue-800")}>
+          <Link to="/mentor" className={classesBotao("secundario", "shrink-0 text-blue-800")}>
             Quero ser mentor
           </Link>
         </section>
