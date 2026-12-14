@@ -77,6 +77,73 @@ describe("Autenticação", () => {
     });
   });
 
+  describe("registo de mentor com código de 6 dígitos", () => {
+    const EMAIL = "a99999@alunos.ipvc.pt";
+    const base = { nome: "Sara", email: EMAIL, password: PW, papel: "mentor", curso: EI, anoCurricular: 2 };
+
+    test("pedir código: domínio errado 400, conta existente 409", async () => {
+      assert.equal((await pedido("POST", "/api/auth/mentor/codigo", { email: "sara@gmail.com" })).status, 400);
+      assert.equal((await pedido("POST", "/api/auth/mentor/codigo", { email: { $ne: null } })).status, 400);
+      assert.equal((await pedido("POST", "/api/auth/mentor/codigo", { email: "teste.rui@ipvc.pt" })).status, 409);
+    });
+
+    test("código errado conta tentativas; o novo código invalida o anterior", async () => {
+      const r1 = await pedido("POST", "/api/auth/mentor/codigo", { email: EMAIL });
+      assert.equal(r1.status, 200);
+      assert.match(r1.json.codigo, /^\d{6}$/);
+      assert.ok(new Date(r1.json.expira) > new Date());
+
+      const errado = String((Number(r1.json.codigo) + 1) % 1_000_000).padStart(6, "0");
+      const r = await pedido("POST", "/api/auth/mentor/verificar-codigo", { email: EMAIL, codigo: errado });
+      assert.equal(r.status, 400);
+      assert.match(r.json.erro, /Restam 4 tentativas/);
+      assert.equal((await pedido("POST", "/api/auth/mentor/verificar-codigo", { email: EMAIL, codigo: "12" })).status, 400);
+
+      const r2 = await pedido("POST", "/api/auth/mentor/codigo", { email: EMAIL });
+      if (r2.json.codigo !== r1.json.codigo) {
+        const antigo = await pedido("POST", "/api/auth/mentor/verificar-codigo", { email: EMAIL, codigo: r1.json.codigo });
+        assert.equal(antigo.status, 400, "código antigo");
+      }
+    });
+
+    test("5 erros bloqueiam o código", async () => {
+      const { json } = await pedido("POST", "/api/auth/mentor/codigo", { email: EMAIL });
+      const errado = String((Number(json.codigo) + 1) % 1_000_000).padStart(6, "0");
+      for (let i = 0; i < 5; i++) {
+        await pedido("POST", "/api/auth/mentor/verificar-codigo", { email: EMAIL, codigo: errado });
+      }
+      const certo = await pedido("POST", "/api/auth/mentor/verificar-codigo", { email: EMAIL, codigo: json.codigo });
+      assert.equal(certo.status, 400);
+      assert.match(certo.json.erro, /novo código/);
+    });
+
+    test("código certo → conta criada já confirmada; o token só serve uma vez", async () => {
+      const { json } = await pedido("POST", "/api/auth/mentor/codigo", { email: EMAIL });
+      const v = await pedido("POST", "/api/auth/mentor/verificar-codigo", { email: EMAIL, codigo: json.codigo });
+      assert.equal(v.status, 200);
+      assert.ok(v.json.tokenRegisto);
+
+      // Um pedido com erros não gasta o token.
+      const semCurso = await pedido("POST", "/api/auth/registo", { ...base, curso: "nao-existe", tokenRegisto: v.json.tokenRegisto });
+      assert.equal(semCurso.status, 400);
+      const tokenErrado = await pedido("POST", "/api/auth/registo", { ...base, tokenRegisto: "abc" });
+      assert.equal(tokenErrado.status, 400);
+
+      const r = await pedido("POST", "/api/auth/registo", { ...base, tokenRegisto: v.json.tokenRegisto });
+      assert.equal(r.status, 201);
+      assert.equal(r.json.utilizador.emailVerificado, true);
+      assert.equal(r.json.utilizador.curso?.slug, EI);
+      assert.ok(!("linkVerificacao" in r.json));
+
+      const outra = await pedido("POST", "/api/auth/registo", {
+        ...base,
+        email: "a88888@alunos.ipvc.pt",
+        tokenRegisto: v.json.tokenRegisto,
+      });
+      assert.equal(outra.status, 400, "o token está ligado ao email");
+    });
+  });
+
   describe("login", () => {
     test("password errada e email inexistente: 401 com a mesma mensagem", async () => {
       const errada = await pedido("POST", "/api/auth/login", { email: "teste.rui@ipvc.pt", password: "errada123" });

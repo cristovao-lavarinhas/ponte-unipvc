@@ -504,7 +504,7 @@ export default function Curso() {
             )}
             {!utilizador && (
               <Link
-                to="/registo?papel=mentor"
+                to="/mentor"
                 className="mt-4 block rounded-lg bg-orange-50 px-3 py-2 text-center text-sm font-semibold text-orange-800 hover:bg-orange-100"
               >
                 És aluno deste curso? Torna-te mentor

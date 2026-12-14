@@ -12,6 +12,7 @@ import Curso from "./paginas/Curso";
 import Pergunta from "./paginas/Pergunta";
 import Entrar from "./paginas/Entrar";
 import Registo from "./paginas/Registo";
+import TornarMentor from "./paginas/TornarMentor";
 import VerificarEmail from "./paginas/VerificarEmail";
 import Moderacao from "./paginas/Moderacao";
 import Sessoes from "./paginas/Sessoes";
@@ -53,6 +54,7 @@ export default function App() {
                 <Route path="/perguntas/:id" element={<Pergunta />} />
                 <Route path="/entrar" element={<Entrar />} />
                 <Route path="/registo" element={<Registo />} />
+                <Route path="/mentor" element={<TornarMentor />} />
                 <Route path="/verificar-email" element={<VerificarEmail />} />
                 <Route path="/sessoes" element={<Sessoes />} />
                 <Route path="/moderacao" element={<Moderacao />} />

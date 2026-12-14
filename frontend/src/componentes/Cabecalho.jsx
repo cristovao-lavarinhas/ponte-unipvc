@@ -115,7 +115,7 @@ export default function Cabecalho() {
               <Link to="/entrar" className={classesBotao("fantasma", "px-3")}>
                 Entrar
               </Link>
-              <Link to="/registo?papel=mentor" className={classesBotao("destaque", "max-sm:hidden")}>
+              <Link to="/mentor" className={classesBotao("destaque", "max-sm:hidden")}>
                 Quero ser mentor
               </Link>
             </>

@@ -429,7 +429,7 @@ export default function Pergunta() {
           <p className="rounded-xl bg-slate-100 p-4 text-sm text-slate-600">
             Só os mentores verificados de {curso.nome} podem responder.{" "}
             {!utilizador && (
-              <Link to="/registo?papel=mentor" className="font-semibold text-blue-700 hover:underline">
+              <Link to="/mentor" className="font-semibold text-blue-700 hover:underline">
                 És aluno deste curso? Torna-te mentor.
               </Link>
             )}

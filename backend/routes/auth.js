@@ -28,6 +28,21 @@ const limiteLogin = rateLimit({
 // Registo: 50 contas por IP por hora.
 const limiteRegisto = rateLimit({ ...opcoesLimite, windowMs: 60 * 60 * 1000, limit: 50 });
 
+// Código de mentor: 5 pedidos por email e IP em 15 minutos, e 30 por IP por hora.
+const limiteCodigoPorEmail = rateLimit({
+  ...opcoesLimite,
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  keyGenerator: (req) => {
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+    return `${ipKeyGenerator(req.ip)}|${email}`;
+  },
+});
+const limiteCodigoPorIp = rateLimit({ ...opcoesLimite, windowMs: 60 * 60 * 1000, limit: 30 });
+
+// Confirmação do código: 20 tentativas por IP em 15 minutos (o código também bloqueia ao fim de 5 erros).
+const limiteVerificarCodigo = rateLimit({ ...opcoesLimite, windowMs: 15 * 60 * 1000, limit: 20 });
+
 // Reenvio do link: 5 por utilizador em 15 minutos.
 const limiteReenvio = limitePorUtilizador({
   windowMs: 15 * 60 * 1000,
@@ -42,8 +57,9 @@ const limiteReenvio = limitePorUtilizador({
  *     tags: [Autenticação]
  *     summary: Cria uma conta de candidato ou mentor
  *     description: |
- *       Os mentores têm de usar um email @ipvc.pt e indicar o curso (slug).
- *       Todas as contas recebem um link para confirmar o email. Até confirmarem podem ler,
+ *       Os mentores têm de usar um email @ipvc.pt ou @alunos.ipvc.pt e indicar o curso (slug).
+ *       Se o mentor enviar o `tokenRegisto` obtido em `/api/auth/mentor/verificar-codigo`,
+ *       a conta é criada já com o email confirmado. As outras contas recebem um link para confirmar o email. Até confirmarem podem ler,
  *       mas não perguntar, responder, votar, seguir nem denunciar.
  *       `emailEnviado` indica se o email saiu (é `false` sem SMTP configurado).
  *       Contas de moderador não se criam por aqui.
@@ -77,6 +93,83 @@ const limiteReenvio = limitePorUtilizador({
  *         $ref: '#/components/responses/DemasiadasTentativas'
  */
 router.post("/registo", limiteRegisto, auth.registar);
+
+/**
+ * @openapi
+ * /api/auth/mentor/codigo:
+ *   post:
+ *     tags: [Autenticação]
+ *     summary: Envia um código de 6 dígitos ao email institucional de um futuro mentor
+ *     description: |
+ *       Primeiro passo do registo de mentores. O código é válido durante 10 minutos e pedir
+ *       outro invalida o anterior. Com `MOSTRAR_LINK_VERIFICACAO=true` o código vem na resposta.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [email]
+ *             properties:
+ *               email: { type: string, example: "a12345@alunos.ipvc.pt" }
+ *     responses:
+ *       200:
+ *         description: Código criado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 expira: { type: string, format: date-time }
+ *                 emailEnviado: { type: boolean }
+ *                 codigo: { type: string, description: "Só em desenvolvimento" }
+ *       400:
+ *         $ref: '#/components/responses/DadosInvalidos'
+ *       409:
+ *         description: Já existe uma conta com esse email
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Erro'
+ *       429:
+ *         $ref: '#/components/responses/DemasiadasTentativas'
+ */
+router.post("/mentor/codigo", limiteCodigoPorIp, limiteCodigoPorEmail, auth.pedirCodigoMentor);
+
+/**
+ * @openapi
+ * /api/auth/mentor/verificar-codigo:
+ *   post:
+ *     tags: [Autenticação]
+ *     summary: Confirma o código de 6 dígitos e devolve o token para concluir o registo
+ *     description: |
+ *       Ao fim de 5 códigos errados é preciso pedir um novo. O `tokenRegisto` devolvido vale
+ *       30 minutos e serve uma única vez em `POST /api/auth/registo`.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [email, codigo]
+ *             properties:
+ *               email: { type: string, example: "a12345@alunos.ipvc.pt" }
+ *               codigo: { type: string, example: "842913" }
+ *     responses:
+ *       200:
+ *         description: Código certo
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 tokenRegisto: { type: string }
+ *       400:
+ *         $ref: '#/components/responses/DadosInvalidos'
+ *       429:
+ *         $ref: '#/components/responses/DemasiadasTentativas'
+ */
+router.post("/mentor/verificar-codigo", limiteVerificarCodigo, auth.verificarCodigoMentor);
 
 /**
  * @openapi
