@@ -14,6 +14,12 @@ const cursoSchema = new mongoose.Schema(
       default: "Licenciatura",
     },
     descricao: { type: String, trim: true, maxlength: 1000 },
+    // Página oficial do curso (condições de acesso, plano de estudos, vagas).
+    urlOficial: {
+      type: String,
+      trim: true,
+      match: [/^https:\/\/www\.ipvc\.pt\//, "O URL oficial tem de ser uma página de https://www.ipvc.pt/"],
+    },
     ativo: { type: Boolean, default: true },
   },
   { timestamps: true }
