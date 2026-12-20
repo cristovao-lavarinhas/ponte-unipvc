@@ -1,7 +1,13 @@
-// Envio de emails por SMTP (Gmail, Brevo, Outlook, servidor do IPVC, ...).
-// Sem SMTP_HOST definido, os emails não são enviados: o link aparece só na consola do servidor,
+// Envio de emails. Há duas formas, por esta ordem:
+//   1. API HTTPS do Brevo (BREVO_API_KEY): funciona em qualquer alojamento, incluindo o plano
+//      gratuito do Render, que bloqueia as portas de SMTP (25, 465 e 587).
+//   2. SMTP (SMTP_HOST): Gmail, Outlook, servidor do IPVC, ... (no Render, só em planos pagos).
+// Sem nenhuma das duas, os emails não são enviados: o link aparece só na consola do servidor,
 // o que chega para desenvolvimento.
 const nodemailer = require("nodemailer");
+
+const API_BREVO = "https://api.brevo.com/v3/smtp/email";
+const LIMITE_ENVIO_MS = 10000;
 
 let transporte;
 
@@ -14,9 +20,46 @@ function obterTransporte() {
       port: porta,
       secure: porta === 465,
       auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
+      // Uma porta bloqueada costuma ficar pendurada em vez de falhar logo.
+      connectionTimeout: LIMITE_ENVIO_MS,
+      greetingTimeout: LIMITE_ENVIO_MS,
     });
   }
   return transporte;
+}
+
+// "Ponte UNIPVC <nao-responder@exemplo.pt>" → { name, email }
+function remetente() {
+  const valor = (process.env.EMAIL_REMETENTE || process.env.SMTP_USER || "").trim();
+  const partes = valor.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
+  return partes ? { name: partes[1] || "Ponte UNIPVC", email: partes[2] } : { name: "Ponte UNIPVC", email: valor };
+}
+
+async function enviarPorBrevo({ to, subject, text, html }) {
+  const resposta = await fetch(API_BREVO, {
+    method: "POST",
+    headers: { "api-key": process.env.BREVO_API_KEY, "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({ sender: remetente(), to: [{ email: to }], subject, textContent: text, htmlContent: html }),
+    signal: AbortSignal.timeout(LIMITE_ENVIO_MS),
+  });
+  if (!resposta.ok) {
+    const corpo = await resposta.text().catch(() => "");
+    throw new Error(`Brevo respondeu ${resposta.status}: ${corpo.slice(0, 200)}`);
+  }
+}
+
+// Envia uma mensagem pela forma configurada. Devolve true se foi enviada, false se não há
+// envio configurado. Lança erro se o envio falhar.
+async function enviar(mensagem) {
+  if (process.env.BREVO_API_KEY) {
+    await enviarPorBrevo(mensagem);
+    return true;
+  }
+  const smtp = obterTransporte();
+  if (!smtp) return false;
+  const { name, email } = remetente();
+  await smtp.sendMail({ from: { name, address: email }, ...mensagem });
+  return true;
 }
 
 // O link abre a página do frontend, que confirma o email através da API.
@@ -71,20 +114,10 @@ function mensagemVerificacao(utilizador, url) {
 // Uma falha no envio não impede o registo: a pessoa pode pedir um novo link.
 async function enviarEmailVerificacao(utilizador, token) {
   const url = urlVerificacao(token);
-  const smtp = obterTransporte();
-
-  if (!smtp) {
-    console.log(`[email] (sem SMTP configurado) Verificação para ${utilizador.email}: ${url}`);
-    return { url, enviado: false };
-  }
-
   try {
-    await smtp.sendMail({
-      from: process.env.EMAIL_REMETENTE || process.env.SMTP_USER,
-      to: utilizador.email,
-      ...mensagemVerificacao(utilizador, url),
-    });
-    return { url, enviado: true };
+    const enviado = await enviar({ to: utilizador.email, ...mensagemVerificacao(utilizador, url) });
+    if (!enviado) console.log(`[email] (envio não configurado) Verificação para ${utilizador.email}: ${url}`);
+    return { url, enviado };
   } catch (err) {
     console.error(`[email] Falhou o envio para ${utilizador.email}: ${err.message}`);
     return { url, enviado: false };
@@ -115,20 +148,10 @@ function mensagemCodigo(codigo) {
 
 // Envia o código de 6 dígitos do registo de mentores. Devolve { enviado }.
 async function enviarCodigoMentor(email, codigo) {
-  const smtp = obterTransporte();
-
-  if (!smtp) {
-    console.log(`[email] (sem SMTP configurado) Código de mentor para ${email}: ${codigo}`);
-    return { enviado: false };
-  }
-
   try {
-    await smtp.sendMail({
-      from: process.env.EMAIL_REMETENTE || process.env.SMTP_USER,
-      to: email,
-      ...mensagemCodigo(codigo),
-    });
-    return { enviado: true };
+    const enviado = await enviar({ to: email, ...mensagemCodigo(codigo) });
+    if (!enviado) console.log(`[email] (envio não configurado) Código de mentor para ${email}: ${codigo}`);
+    return { enviado };
   } catch (err) {
     console.error(`[email] Falhou o envio para ${email}: ${err.message}`);
     return { enviado: false };

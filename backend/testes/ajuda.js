@@ -15,7 +15,9 @@ if (!/teste/i.test(NOME_BD)) {
 // Valores fixos para os testes, independentes do .env de desenvolvimento.
 process.env.JWT_SECRET = "segredo-usado-apenas-nos-testes";
 process.env.MOSTRAR_LINK_VERIFICACAO = "true";
-process.env.SMTP_HOST = ""; // nunca enviar emails a partir dos testes
+// Nunca enviar emails a partir dos testes.
+process.env.BREVO_API_KEY = "";
+process.env.SMTP_HOST = "";
 process.env.FRONTEND_URL = "";
 process.env.CORS_ORIGIN = "";
 

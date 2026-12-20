@@ -1,0 +1,64 @@
+# Publicação no Render (Blueprint): no painel do Render, New → Blueprint → escolher este repositório.
+# Cria dois serviços: a API (Node + Socket.IO) e o frontend (site estático).
+# A base de dados é o MongoDB Atlas (o Render não tem MongoDB).
+#
+# Os valores com "sync: false" são pedidos pelo Render na primeira vez e nunca ficam no repositório.
+
+services:
+  # API REST + Socket.IO
+  - type: web
+    name: ponte-unipvc-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    branch: main
+    # O seed só atualiza os cursos de seed/cursos.json (não apaga nada), por isso pode correr em cada deploy.
+    buildCommand: npm ci --omit=dev && npm run seed
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRA
+        value: 7d
+      # Endereços públicos (preencher com os URLs .onrender.com dos dois serviços).
+      - key: API_URL
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      # Em produção tem de ser false: com true qualquer pessoa confirma um email que não é seu.
+      - key: MOSTRAR_LINK_VERIFICACAO
+        value: "false"
+      # Emails pela API do Brevo: o plano gratuito do Render bloqueia as portas de SMTP.
+      - key: BREVO_API_KEY
+        sync: false
+      # Ex.: Ponte UNIPVC <o-teu-email@gmail.com> (tem de estar verificado no Brevo, em Senders).
+      - key: EMAIL_REMETENTE
+        sync: false
+
+  # Frontend (React + Vite), servido como site estático
+  - type: web
+    name: ponte-unipvc
+    runtime: static
+    rootDir: frontend
+    branch: main
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    # As páginas são do React Router: qualquer caminho devolve o index.html.
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      # URL da API (ex.: https://ponte-unipvc-api.onrender.com), usado no build.
+      - key: VITE_API_URL
+        sync: false
