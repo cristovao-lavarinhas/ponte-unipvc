@@ -8,7 +8,7 @@ A aplicação fica em três sítios, todos com plano gratuito:
 | API + Socket.IO | Render, Web Service `ponte-unipvc-api` | `https://ponte-unipvc-api.onrender.com` |
 | Frontend | Render, Static Site `ponte-unipvc` | `https://ponte-unipvc.onrender.com` |
 
-Os dois serviços do Render estão descritos em [`render.yaml`](../render.yaml) e são publicados a partir da branch `main`.
+Os dois serviços do Render estão descritos em [`render.yaml`](../render.yaml) e são publicados a partir da branch `main`. O trabalho é feito na `develop`; para publicar, abre-se um PR `develop → main` e, depois do merge, o Render faz o deploy automaticamente.
 
 ## 1. MongoDB Atlas
 
@@ -41,7 +41,7 @@ O plano gratuito do Render bloqueia as portas de SMTP, por isso os emails são e
 | `CORS_ORIGIN` | API | `https://ponte-unipvc.onrender.com` |
 | `VITE_API_URL` | Frontend | `https://ponte-unipvc-api.onrender.com` |
 
-O `JWT_SECRET` é gerado pelo Render. `MOSTRAR_LINK_VERIFICACAO` fica a `false`. `MAX_MODERADORES_POR_CURSO` é opcional (10 por omissão).
+O `JWT_SECRET` é gerado pelo Render. `MOSTRAR_LINK_VERIFICACAO` fica a `false` e `MAX_MODERADORES_POR_CURSO` a `10` (para subir o limite, mudar o valor em **Environment** no serviço da API; o Render reinicia-o sozinho). `MAX_MODERADORES_POR_CURSO` é opcional (10 por omissão).
 
 3. Se o Render der outros endereços (por o nome já estar ocupado), corrigir as variáveis com os endereços reais e fazer **Manual Deploy** ao frontend: o `VITE_API_URL` só é lido durante o build.
 
@@ -57,6 +57,15 @@ npm run promover-moderador -- email@exemplo.pt   # moderador global; os alunos t
 npm run seed:demo                                # opcional: dados de demonstração
 Remove-Item Env:MONGODB_URI
 ```
+
+Os alunos com email `@alunos.ipvc.pt` confirmado inscrevem-se como moderadores do seu curso na própria aplicação; o `promover-moderador` só é preciso para um moderador de todos os cursos.
+
+## 5. Verificar que ficou a funcionar
+
+1. Abrir `https://ponte-unipvc-api.onrender.com/`: deve responder com `{"api":"Ponte UNIPVC", ...}`.
+2. Abrir o frontend e criar uma conta com um email real: o email de confirmação tem de chegar e o link tem de abrir `https://ponte-unipvc.onrender.com/verificar-email?...`.
+3. Abrir uma pergunta em dois separadores: uma resposta nova deve aparecer no outro sem recarregar (Socket.IO).
+4. Se o browser mostrar erros de CORS, o `CORS_ORIGIN` não é exatamente o endereço do frontend (sem `/` no fim).
 
 ## Limitações do plano gratuito
 
