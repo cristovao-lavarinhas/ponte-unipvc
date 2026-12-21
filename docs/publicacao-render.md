@@ -41,7 +41,7 @@ O plano gratuito do Render bloqueia as portas de SMTP, por isso os emails são e
 | `CORS_ORIGIN` | API | `https://ponte-unipvc.onrender.com` |
 | `VITE_API_URL` | Frontend | `https://ponte-unipvc-api.onrender.com` |
 
-O `JWT_SECRET` é gerado pelo Render. `MOSTRAR_LINK_VERIFICACAO` fica a `false`.
+O `JWT_SECRET` é gerado pelo Render. `MOSTRAR_LINK_VERIFICACAO` fica a `false`. `MAX_MODERADORES_POR_CURSO` é opcional (10 por omissão).
 
 3. Se o Render der outros endereços (por o nome já estar ocupado), corrigir as variáveis com os endereços reais e fazer **Manual Deploy** ao frontend: o `VITE_API_URL` só é lido durante o build.
 
@@ -53,7 +53,7 @@ O plano gratuito não tem consola no servidor, por isso estes comandos correm no
 
 ```powershell
 $env:MONGODB_URI = "<endereço do Atlas>"
-npm run promover-moderador -- email@exemplo.pt   # a conta tem de estar registada primeiro
+npm run promover-moderador -- email@exemplo.pt   # moderador global; os alunos também se inscrevem sozinhos em /moderador
 npm run seed:demo                                # opcional: dados de demonstração
 Remove-Item Env:MONGODB_URI
 ```

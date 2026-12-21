@@ -5,6 +5,7 @@ import { useSessao } from "../contexto/Sessao";
 import { api } from "../api/cliente";
 import { Avatar, classesBotao } from "./ui";
 import SinoNotificacoes from "./SinoNotificacoes";
+import { podeModerar, temEmailAluno } from "../utils/moderacao";
 import BotaoTema from "./BotaoTema";
 
 const NOMES_PAPEL = { candidato: "Candidato", mentor: "Mentor", moderador: "Moderador" };
@@ -77,10 +78,16 @@ export default function Cabecalho() {
           <a href="/#como-funciona" className="text-sm font-medium text-slate-600 hover:text-slate-900">
             Como funciona
           </a>
-          {utilizador?.papel === "moderador" && (
+          {podeModerar(utilizador) ? (
             <NavLink to="/moderacao" className={ligacao}>
               Moderação
             </NavLink>
+          ) : (
+            temEmailAluno(utilizador) && (
+              <NavLink to="/moderador" className={ligacao}>
+                Ser moderador
+              </NavLink>
+            )
           )}
         </nav>
 
@@ -96,10 +103,11 @@ export default function Cabecalho() {
                   <p className="text-xs text-slate-500">
                     {NOMES_PAPEL[utilizador.papel]}
                     {utilizador.curso ? ` · ${utilizador.curso.nome}` : ""}
+                    {utilizador.moderaCurso ? " · Moderador" : ""}
                   </p>
                 </div>
               </div>
-              {utilizador.papel === "moderador" && (
+              {podeModerar(utilizador) && (
                 <Link to="/moderacao" className={classesBotao("fantasma", "px-3 md:hidden")} title="Moderação">
                   <ShieldCheck className="size-4" aria-hidden />
                   <span className="sr-only">Moderação</span>
