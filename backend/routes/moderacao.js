@@ -4,7 +4,8 @@ const { autenticar, exigirModerador } = require("../middleware/autenticacao");
 
 const router = express.Router();
 
-// Todas as rotas de moderação são só para moderadores (promovidos ou inscritos num curso).
+// Todas as rotas de moderação são só para moderadores. Os promovidos pelo script moderam
+// todo o site; os inscritos num curso só veem e decidem sobre conteúdos desse curso (403 nos outros).
 router.use(autenticar, exigirModerador);
 
 /**

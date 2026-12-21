@@ -33,8 +33,8 @@ const TEMAS = [
 // Email institucional exigido aos mentores (@ipvc.pt ou @alunos.ipvc.pt).
 const DOMINIO_INSTITUCIONAL = /@(alunos\.)?ipvc\.pt$/i;
 
-// Máximo de moderadores por curso. A inscrição é automática para quem tem o email
-// institucional confirmado; este limite é o único travão. Pode subir-se por variável
+// Máximo de moderadores por curso. A inscrição é automática para alunos com o email
+// @alunos.ipvc.pt confirmado; este limite é o único travão. Pode subir-se por variável
 // de ambiente sem alterar o código (os moderadores já inscritos nunca são afetados).
 const MAX_MODERADORES_POR_CURSO = inteiroPositivo(process.env.MAX_MODERADORES_POR_CURSO, 10);
 
@@ -42,6 +42,9 @@ function inteiroPositivo(valor, omissao) {
   const n = Number(valor);
   return Number.isInteger(n) && n > 0 ? n : omissao;
 }
+
+// Só os alunos (@alunos.ipvc.pt) se podem inscrever como moderadores.
+const DOMINIO_ALUNOS = /@alunos\.ipvc\.pt$/i;
 
 // Contas criadas pelo seed de demonstração (npm run seed:demo). Ficam de fora das estatísticas.
 const EMAILS_DEMO = /(@demo\.ponte$)|(^demo\..+@ipvc\.pt$)/;
@@ -55,6 +58,7 @@ module.exports = {
   MOTIVOS_DENUNCIA,
   TEMAS,
   DOMINIO_INSTITUCIONAL,
+  DOMINIO_ALUNOS,
   EMAILS_DEMO,
   MAX_MODERADORES_POR_CURSO,
 };

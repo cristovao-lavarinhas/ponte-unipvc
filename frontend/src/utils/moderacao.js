@@ -1,8 +1,8 @@
-// Mesma regra do backend (DOMINIO_INSTITUCIONAL).
-const EMAIL_INSTITUCIONAL = /@(alunos\.)?ipvc\.pt$/i;
+// Mesma regra do backend (DOMINIO_ALUNOS): só alunos se inscrevem como moderadores.
+const EMAIL_ALUNO = /@alunos\.ipvc\.pt$/i;
 
-export function temEmailInstitucional(utilizador) {
-  return Boolean(utilizador && EMAIL_INSTITUCIONAL.test(utilizador.email));
+export function temEmailAluno(utilizador) {
+  return Boolean(utilizador && EMAIL_ALUNO.test(utilizador.email));
 }
 
 // Moderadores promovidos pelo script (papel) ou inscritos num curso (moderaCurso).

@@ -1,7 +1,8 @@
 // Inscrição automática como moderador de um curso, com limite de lugares por curso.
 const { describe, test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
-const { iniciar, terminar, pedido, registar, promoverModerador } = require("./ajuda");
+const { iniciar, terminar, pedido, registar, promoverModerador, esperar, url } = require("./ajuda");
+const { io: ligarSocket } = require("socket.io-client");
 const Moderador = require("../models/Moderador");
 const { MAX_MODERADORES_POR_CURSO } = require("../utils/constantes");
 
@@ -34,11 +35,17 @@ describe("Inscrição como moderador", () => {
     assert.equal((await pedido("POST", `/api/cursos/${EI}/moderadores`)).status, 401);
   });
 
-  test("recusa contas sem email institucional ou sem email confirmado", async () => {
+  test("recusa contas sem email de aluno ou sem email confirmado", async () => {
     const externo = await registar({ nome: "Externo", email: "externo@teste.ponte" });
     let r = await pedido("POST", `/api/cursos/${EI}/moderadores`, undefined, externo);
     assert.equal(r.status, 403);
-    assert.match(r.json.erro, /email institucional/);
+    assert.match(r.json.erro, /@alunos\.ipvc\.pt/);
+
+    // @ipvc.pt é de professores e funcionários: podem ser mentores, mas não moderadores.
+    const docente = await registar({ nome: "Docente", email: "teste.docente@ipvc.pt", papel: "mentor", curso: EI });
+    r = await pedido("POST", `/api/cursos/${EI}/moderadores`, undefined, docente);
+    assert.equal(r.status, 403);
+    assert.match(r.json.erro, /@alunos\.ipvc\.pt/);
 
     const porConfirmar = await aluno({ confirmar: false });
     r = await pedido("POST", `/api/cursos/${EI}/moderadores`, undefined, porConfirmar);
@@ -67,7 +74,7 @@ describe("Inscrição como moderador", () => {
   });
 
   test("mentor só modera o seu curso e continua mentor", async () => {
-    const mentor = await registar({ nome: "Rui Mentor", email: "teste.rui@ipvc.pt", papel: "mentor", curso: ENF, anoCurricular: 2 });
+    const mentor = await registar({ nome: "Rui Mentor", email: "teste.rui@alunos.ipvc.pt", papel: "mentor", curso: ENF, anoCurricular: 2 });
     let r = await pedido("POST", `/api/cursos/${EI}/moderadores`, undefined, mentor);
     assert.equal(r.status, 403);
     assert.match(r.json.erro, /teu curso/);
@@ -132,5 +139,87 @@ describe("Inscrição como moderador", () => {
     assert.equal(respostas.filter((r) => r.status === 409).length, 5);
     const v = await pedido("GET", `/api/cursos/${slug}/moderadores`);
     assert.equal(v.json.ocupadas, LIMITE);
+  });
+
+  describe("cada moderador só modera o seu curso", () => {
+    let modEi, global, autora, denunciante, pEi, pEnf, rEnf;
+
+    before(async () => {
+      // EI está cheio; liberta um lugar para este moderador.
+      const lugar = await Moderador.findOne({ curso: (await pedido("GET", `/api/cursos/${EI}/moderadores`)).json.curso._id });
+      await Moderador.deleteOne({ _id: lugar._id });
+      modEi = await aluno();
+      assert.equal((await pedido("POST", `/api/cursos/${EI}/moderadores`, undefined, modEi)).status, 201);
+
+      global = await registar({ nome: "Global 2", email: "global2@teste.ponte" });
+      await promoverModerador("global2@teste.ponte");
+      autora = await registar({ nome: "Autora", email: "autora@teste.ponte" });
+      denunciante = await registar({ nome: "Denunciante", email: "denunciante@teste.ponte" });
+      const mentorEnf = await registar({ nome: "Mentora Enf", email: "teste.enf@alunos.ipvc.pt", papel: "mentor", curso: ENF });
+
+      const criar = async (caminho, corpo, token) => (await pedido("POST", caminho, corpo, token)).json._id;
+      pEi = await criar(`/api/cursos/${EI}/perguntas`, { titulo: "Pergunta de informática denunciada" }, autora);
+      pEnf = await criar(`/api/cursos/${ENF}/perguntas`, { titulo: "Pergunta de enfermagem denunciada" }, autora);
+      rEnf = await criar(`/api/perguntas/${pEnf}/respostas`, { texto: "Resposta de enfermagem denunciada." }, mentorEnf);
+    });
+
+    test("tempo real: a denúncia chega ao moderador do curso e aos globais, não aos outros", async () => {
+      const ligar = (token) =>
+        new Promise((resolve, reject) => {
+          const s = ligarSocket(url(), { auth: { token }, transports: ["websocket"] });
+          s.on("connect", () => resolve(s));
+          s.on("connect_error", reject);
+        });
+      const [sEi, sGlobal] = await Promise.all([ligar(modEi), ligar(global)]);
+      const recebidos = { ei: [], global: [] };
+      sEi.on("moderacao:nova-denuncia", (d) => recebidos.ei.push(d.alvo));
+      sGlobal.on("moderacao:nova-denuncia", (d) => recebidos.global.push(d.alvo));
+
+      for (const [caminho, motivo] of [
+        [`/api/perguntas/${pEi}/denuncias`, "spam"],
+        [`/api/perguntas/${pEnf}/denuncias`, "spam"],
+        [`/api/respostas/${rEnf}/denuncias`, "ofensivo"],
+      ]) {
+        assert.equal((await pedido("POST", caminho, { motivo }, denunciante)).status, 201);
+      }
+      await esperar(200);
+      sEi.disconnect();
+      sGlobal.disconnect();
+
+      assert.deepEqual(recebidos.ei, [pEi]);
+      assert.deepEqual(recebidos.global.sort(), [pEi, pEnf, rEnf].sort());
+    });
+
+    test("a fila só mostra denúncias do seu curso", async () => {
+      const doCurso = await pedido("GET", "/api/moderacao/fila", undefined, modEi);
+      assert.equal(doCurso.status, 200);
+      assert.deepEqual(doCurso.json.itens.map((i) => i.alvo), [pEi]);
+      assert.equal(doCurso.json.total, 1);
+
+      const todas = await pedido("GET", "/api/moderacao/fila", undefined, global);
+      assert.equal(todas.json.total, 3);
+    });
+
+    test("não pode decidir sobre conteúdos de outro curso", async () => {
+      for (const caminho of [`perguntas/${pEnf}/ocultar`, `perguntas/${pEnf}/manter`, `respostas/${rEnf}/ocultar`]) {
+        const r = await pedido("POST", `/api/moderacao/${caminho}`, undefined, modEi);
+        assert.equal(r.status, 403, caminho);
+      }
+      assert.equal((await pedido("POST", "/api/moderacao/perguntas/000000000000000000000000/ocultar", undefined, modEi)).status, 404);
+      assert.equal((await pedido("POST", `/api/moderacao/perguntas/${pEi}/ocultar`, undefined, modEi)).status, 200);
+    });
+
+    test("os ocultos só incluem o seu curso; o moderador global vê tudo e pode repor", async () => {
+      assert.equal((await pedido("POST", `/api/moderacao/respostas/${rEnf}/ocultar`, undefined, global)).status, 200);
+
+      const doCurso = await pedido("GET", "/api/moderacao/ocultos", undefined, modEi);
+      assert.deepEqual(doCurso.json.perguntas.map((p) => p._id), [pEi]);
+      assert.equal(doCurso.json.respostas.length, 0);
+      assert.equal((await pedido("POST", `/api/moderacao/respostas/${rEnf}/repor`, undefined, modEi)).status, 403);
+
+      const todos = await pedido("GET", "/api/moderacao/ocultos", undefined, global);
+      assert.equal(todos.json.respostas.length, 1);
+      assert.equal((await pedido("POST", `/api/moderacao/respostas/${rEnf}/repor`, undefined, global)).status, 200);
+    });
   });
 });

@@ -1,6 +1,6 @@
 const Curso = require("../models/Curso");
 const Moderador = require("../models/Moderador");
-const { DOMINIO_INSTITUCIONAL, MAX_MODERADORES_POR_CURSO } = require("../utils/constantes");
+const { DOMINIO_ALUNOS, MAX_MODERADORES_POR_CURSO } = require("../utils/constantes");
 
 async function cursoDoPedido(req, res) {
   const curso = await Curso.findOne({ slug: String(req.params.slug), ativo: true }).select("nome slug").lean();
@@ -24,14 +24,11 @@ async function vagas(req, res) {
 // Porque é que esta conta não se pode inscrever (ou null se pode).
 function motivoInelegivel(utilizador, curso) {
   if (utilizador.papel === "moderador") return { status: 409, erro: "Já és moderador." };
-  if (!DOMINIO_INSTITUCIONAL.test(utilizador.email)) {
-    return {
-      status: 403,
-      erro: "Só alunos com o email institucional (@alunos.ipvc.pt ou @ipvc.pt) se podem inscrever como moderadores.",
-    };
+  if (!DOMINIO_ALUNOS.test(utilizador.email)) {
+    return { status: 403, erro: "Só alunos com o email @alunos.ipvc.pt se podem inscrever como moderadores." };
   }
   if (!utilizador.emailVerificado) {
-    return { status: 403, erro: "Confirma primeiro o teu email institucional." };
+    return { status: 403, erro: "Confirma primeiro o teu email @alunos.ipvc.pt." };
   }
   // Um mentor só modera o curso que frequenta.
   if (utilizador.papel === "mentor" && String(utilizador.curso) !== String(curso._id)) {

@@ -13,10 +13,10 @@ import {
   classesBotao,
   classesInput,
 } from "../componentes/ui";
-import { podeModerar, temEmailInstitucional } from "../utils/moderacao";
+import { podeModerar, temEmailAluno } from "../utils/moderacao";
 
-// Página "Ser moderador": qualquer aluno com o email institucional confirmado inscreve-se
-// num curso e fica logo moderador. O único limite é o número de lugares por curso.
+// Página "Ser moderador": qualquer aluno com o email @alunos.ipvc.pt confirmado inscreve-se
+// num curso e fica logo moderador desse curso. O único limite é o número de lugares por curso.
 
 function Moldura({ children }) {
   return (
@@ -138,8 +138,8 @@ function Inscricao({ utilizador, aoInscrever }) {
     <Cartao className="p-6">
       <form onSubmit={inscrever} className="space-y-5">
         <p className="text-slate-700">
-          Os moderadores revêem as denúncias e ocultam conteúdos que não cumprem as regras. A inscrição é
-          imediata: não precisa de aprovação.
+          Os moderadores revêem as denúncias sobre o seu curso e ocultam conteúdos que não cumprem as
+          regras. A inscrição é imediata: não precisa de aprovação.
         </p>
 
         {cursoFixo ? (
@@ -198,11 +198,11 @@ export default function TornarModerador() {
     );
   }
 
-  if (!temEmailInstitucional(utilizador)) {
+  if (!temEmailAluno(utilizador)) {
     return (
       <Moldura>
         <EstadoVazio icone={ShieldOff} titulo="Só para alunos do IPVC">
-          Para seres moderador precisas de uma conta com o email institucional (@alunos.ipvc.pt).
+          Só os alunos podem ser moderadores. Precisas de uma conta com o email @alunos.ipvc.pt.
         </EstadoVazio>
       </Moldura>
     );

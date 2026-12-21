@@ -47,7 +47,7 @@ function iniciarSocket(servidorHttp) {
         papel: utilizador.papel,
         curso: utilizador.curso ? String(utilizador.curso) : null,
         emailVerificado: utilizador.emailVerificado,
-        moderador: await Moderador.eModerador(utilizador),
+        moderacao: await Moderador.ambito(utilizador),
       };
       next();
     } catch (err) {
@@ -62,7 +62,8 @@ function iniciarSocket(servidorHttp) {
     if (u) {
       socket.join(salas.utilizador(u._id));
       if (u.papel === "mentor" && u.emailVerificado && u.curso) socket.join(salas.mentores(u.curso));
-      if (u.moderador) socket.join(salas.moderacao);
+      if (u.moderacao?.global) socket.join(salas.moderacao);
+      else if (u.moderacao?.curso) socket.join(salas.moderacaoCurso(String(u.moderacao.curso)));
     }
 
     // Página de um curso: recebe novas perguntas e alterações de votos e respostas.

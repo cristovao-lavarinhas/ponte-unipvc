@@ -204,8 +204,8 @@ const limiteModeradores = limitePorUtilizador({
  *     tags: [Moderação]
  *     summary: Inscreve o utilizador atual como moderador do curso
  *     description: |
- *       Aprovação automática para contas com email institucional (@alunos.ipvc.pt ou @ipvc.pt)
- *       confirmado. Um mentor só se pode inscrever no seu curso. Cada conta modera no máximo
+ *       Aprovação automática para alunos com o email @alunos.ipvc.pt confirmado. O moderador
+ *       só vê e decide denúncias sobre conteúdos deste curso. Um mentor só se pode inscrever no seu curso. Cada conta modera no máximo
  *       um curso e cada curso tem no máximo `MAX_MODERADORES_POR_CURSO` moderadores (10 por omissão).
  *     security:
  *       - bearerAuth: []
@@ -224,7 +224,7 @@ const limiteModeradores = limitePorUtilizador({
  *       401:
  *         $ref: '#/components/responses/NaoAutenticado'
  *       403:
- *         description: Sem email institucional confirmado, ou mentor de outro curso
+ *         description: Sem email @alunos.ipvc.pt confirmado, ou mentor de outro curso
  *         content:
  *           application/json:
  *             schema:

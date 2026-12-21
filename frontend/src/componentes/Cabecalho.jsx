@@ -5,7 +5,7 @@ import { useSessao } from "../contexto/Sessao";
 import { api } from "../api/cliente";
 import { Avatar, classesBotao } from "./ui";
 import SinoNotificacoes from "./SinoNotificacoes";
-import { podeModerar, temEmailInstitucional } from "../utils/moderacao";
+import { podeModerar, temEmailAluno } from "../utils/moderacao";
 import BotaoTema from "./BotaoTema";
 
 const NOMES_PAPEL = { candidato: "Candidato", mentor: "Mentor", moderador: "Moderador" };
@@ -83,7 +83,7 @@ export default function Cabecalho() {
               Moderação
             </NavLink>
           ) : (
-            temEmailInstitucional(utilizador) && (
+            temEmailAluno(utilizador) && (
               <NavLink to="/moderador" className={ligacao}>
                 Ser moderador
               </NavLink>

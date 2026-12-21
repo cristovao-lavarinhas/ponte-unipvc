@@ -61,10 +61,11 @@ function exigirPapel(...papeis) {
 }
 
 // Usar depois de autenticar: moderadores promovidos pelo script ou inscritos num curso.
+// Coloca em req.moderacao o âmbito ({ global: true } ou { curso }).
 async function exigirModerador(req, res, next) {
-  if (!(await Moderador.eModerador(req.utilizador))) {
-    return res.status(403).json({ erro: "Não tens permissão para esta ação" });
-  }
+  const ambito = await Moderador.ambito(req.utilizador);
+  if (!ambito) return res.status(403).json({ erro: "Não tens permissão para esta ação" });
+  req.moderacao = ambito;
   next();
 }
 

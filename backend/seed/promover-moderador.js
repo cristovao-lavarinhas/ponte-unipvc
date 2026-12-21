@@ -1,6 +1,6 @@
 // Dá o papel de moderador global (sem curso e fora do limite por curso) a uma conta que já existe.
-// Os alunos com email institucional confirmado também se podem inscrever sozinhos como
-// moderadores de um curso, na página /moderador (POST /api/cursos/:slug/moderadores).
+// Os alunos com email @alunos.ipvc.pt confirmado também se podem inscrever sozinhos como
+// moderadores de um curso (e só moderam esse curso), na página /moderador (POST /api/cursos/:slug/moderadores).
 //
 //   npm run promover-moderador -- email@exemplo.pt
 require("dotenv").config({ quiet: true });

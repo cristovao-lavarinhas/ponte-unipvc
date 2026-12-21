@@ -6,7 +6,7 @@ import { useSessao } from "../contexto/Sessao";
 import { useEvento } from "../api/tempoReal";
 import { Botao, Carregando, Cartao, EstadoVazio, Etiqueta, MensagemErro, classesBotao } from "../componentes/ui";
 import { NOMES_MOTIVOS, plural, tempoRelativo } from "../utils/formatar";
-import { podeModerar, temEmailInstitucional } from "../utils/moderacao";
+import { podeModerar, temEmailAluno } from "../utils/moderacao";
 
 // Nos URLs da API usa-se o plural.
 const CAMINHO_TIPO = { Pergunta: "perguntas", Resposta: "respostas" };
@@ -194,7 +194,7 @@ function CartaoOculto({ tipoAlvo, conteudo, onReposto }) {
   );
 }
 
-function PainelModeracao() {
+function PainelModeracao({ cursoModerado }) {
   const [separador, setSeparador] = useState("fila");
   const [fila, setFila] = useState(null);
   const [ocultos, setOcultos] = useState(null);
@@ -283,8 +283,11 @@ function PainelModeracao() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
-      <h1 className="text-2xl font-bold tracking-tight text-slate-900">Moderação</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+        Moderação{cursoModerado ? ` · ${cursoModerado.nome}` : ""}
+      </h1>
       <p className="mt-1 text-slate-500">
+        {cursoModerado ? "Vês só as denúncias sobre este curso. " : ""}
         Decide sobre os conteúdos denunciados. Ocultar retira o conteúdo do site; é sempre possível repô-lo.
       </p>
 
@@ -375,7 +378,7 @@ export default function Moderacao() {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16">
         <EstadoVazio icone={ShieldOff} titulo="Esta página é só para moderadores">
-          {temEmailInstitucional(utilizador) ? (
+          {temEmailAluno(utilizador) ? (
             <Link to="/moderador" className={classesBotao("primario", "mt-2")}>
               Inscrever-me como moderador
             </Link>
@@ -388,5 +391,5 @@ export default function Moderacao() {
       </div>
     );
   }
-  return <PainelModeracao />;
+  return <PainelModeracao cursoModerado={utilizador.moderaCurso} />;
 }

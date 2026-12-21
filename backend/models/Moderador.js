@@ -46,12 +46,15 @@ moderadorSchema.statics.inscrever = async function (utilizadorId, cursoId, limit
   return { erro: "cheio" };
 };
 
-// Contas com email institucional confirmado são moderadoras do curso onde se inscreveram;
-// as promovidas pelo script (papel "moderador") moderam sem curso associado.
-moderadorSchema.statics.eModerador = async function (utilizador) {
-  if (!utilizador) return false;
-  if (utilizador.papel === "moderador") return true;
-  return Boolean(await this.exists({ utilizador: utilizador._id }));
+// O que esta conta pode moderar:
+//   { global: true }  — promovida pelo script (papel "moderador"): todo o site;
+//   { curso: id }     — aluno inscrito: só o curso onde se inscreveu;
+//   null              — não é moderadora.
+moderadorSchema.statics.ambito = async function (utilizador) {
+  if (!utilizador) return null;
+  if (utilizador.papel === "moderador") return { global: true };
+  const inscricao = await this.findOne({ utilizador: utilizador._id }).select("curso").lean();
+  return inscricao ? { curso: inscricao.curso } : null;
 };
 
 module.exports = mongoose.model("Moderador", moderadorSchema, "moderadores");

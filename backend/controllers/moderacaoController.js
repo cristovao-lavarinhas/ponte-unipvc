@@ -2,6 +2,7 @@ const Denuncia = require("../models/Denuncia");
 const Pergunta = require("../models/Pergunta");
 const Resposta = require("../models/Resposta");
 const eventos = require("../tempo-real/eventos");
+const { cursoDoConteudo, idsDoCurso } = require("../utils/cursoDoConteudo");
 
 // Nos URLs usa-se o plural ("perguntas", "respostas").
 const TIPOS = {
@@ -64,7 +65,18 @@ async function fila(req, res) {
     g.denuncias.push({ _id: d._id, motivo: d.motivo, descricao: d.descricao, createdAt: d.createdAt });
   }
 
-  const todos = [...grupos.values()];
+  let todos = [...grupos.values()];
+  // Moderador de um curso: só as denúncias sobre conteúdos desse curso.
+  if (req.moderacao.curso) {
+    const doTipo = (t) => todos.filter((i) => i.tipoAlvo === t).map((i) => i.alvo);
+    const [perguntasCurso, respostasCurso] = await Promise.all([
+      idsDoCurso("Pergunta", doTipo("Pergunta"), req.moderacao.curso),
+      idsDoCurso("Resposta", doTipo("Resposta"), req.moderacao.curso),
+    ]);
+    todos = todos.filter((i) =>
+      (i.tipoAlvo === "Pergunta" ? perguntasCurso : respostasCurso).has(String(i.alvo))
+    );
+  }
   const itens = todos.slice((pagina - 1) * LIMITE_FILA, pagina * LIMITE_FILA);
 
   const [perguntas, respostas] = await Promise.all([
@@ -106,16 +118,31 @@ async function ajustarContador(resposta, delta) {
   ).lean();
 }
 
-function tipoDoPedido(req, res) {
+// Tipo de conteúdo do URL e, para moderadores de curso, confirma que o conteúdo é desse curso.
+// Devolve { cfg, curso } ou null (já respondeu com o erro).
+async function prepararDecisao(req, res) {
   const cfg = TIPOS[req.params.tipo];
-  if (!cfg) res.status(404).json({ erro: `Tipo de conteúdo inválido: ${req.params.tipo}` });
-  return cfg;
+  if (!cfg) {
+    res.status(404).json({ erro: `Tipo de conteúdo inválido: ${req.params.tipo}` });
+    return null;
+  }
+  const curso = await cursoDoConteudo(cfg.tipoAlvo, req.params.id);
+  if (!curso) {
+    res.status(404).json({ erro: `${cfg.nome} não encontrada` });
+    return null;
+  }
+  if (req.moderacao.curso && String(req.moderacao.curso) !== String(curso)) {
+    res.status(403).json({ erro: "Só podes moderar conteúdos do curso onde és moderador" });
+    return null;
+  }
+  return { cfg, curso };
 }
 
 // POST /api/moderacao/:tipo/:id/ocultar — aceita as denúncias e esconde o conteúdo.
 async function ocultar(req, res) {
-  const cfg = tipoDoPedido(req, res);
-  if (!cfg) return;
+  const preparado = await prepararDecisao(req, res);
+  if (!preparado) return;
+  const { cfg, curso } = preparado;
 
   const doc = await cfg.Modelo.findOneAndUpdate(
     { _id: req.params.id, estado: "visivel" },
@@ -140,6 +167,7 @@ async function ocultar(req, res) {
     decisao: "ocultar",
     estado: doc.estado,
     denunciasResolvidas: resolvidas,
+    curso,
   });
 
   res.json({ tipoAlvo: cfg.tipoAlvo, alvo: doc._id, estado: doc.estado, denunciasResolvidas: resolvidas });
@@ -147,8 +175,9 @@ async function ocultar(req, res) {
 
 // POST /api/moderacao/:tipo/:id/manter — rejeita as denúncias; o conteúdo fica visível.
 async function manter(req, res) {
-  const cfg = tipoDoPedido(req, res);
-  if (!cfg) return;
+  const preparado = await prepararDecisao(req, res);
+  if (!preparado) return;
+  const { cfg, curso } = preparado;
 
   const doc = await cfg.Modelo.findById(req.params.id).select("estado").lean();
   if (!doc) return res.status(404).json({ erro: `${cfg.nome} não encontrada` });
@@ -167,6 +196,7 @@ async function manter(req, res) {
     decisao: "manter",
     estado: doc.estado,
     denunciasResolvidas: resolvidas,
+    curso,
   });
 
   res.json({ tipoAlvo: cfg.tipoAlvo, alvo: doc._id, estado: doc.estado, denunciasResolvidas: resolvidas });
@@ -174,8 +204,9 @@ async function manter(req, res) {
 
 // POST /api/moderacao/:tipo/:id/repor — volta a mostrar um conteúdo ocultado.
 async function repor(req, res) {
-  const cfg = tipoDoPedido(req, res);
-  if (!cfg) return;
+  const preparado = await prepararDecisao(req, res);
+  if (!preparado) return;
+  const { cfg, curso } = preparado;
 
   const doc = await cfg.Modelo.findOneAndUpdate(
     { _id: req.params.id, estado: "oculta" },
@@ -199,6 +230,7 @@ async function repor(req, res) {
     decisao: "repor",
     estado: doc.estado,
     denunciasResolvidas: 0,
+    curso,
   });
 
   res.json({ tipoAlvo: cfg.tipoAlvo, alvo: doc._id, estado: doc.estado, denunciasResolvidas: 0 });
@@ -206,8 +238,16 @@ async function repor(req, res) {
 
 // GET /api/moderacao/ocultos — últimos conteúdos ocultados (para poder repor).
 async function ocultos(req, res) {
+  const filtroPerguntas = { estado: "oculta" };
+  const filtroRespostas = { estado: "oculta" };
+  // Moderador de um curso: só os conteúdos desse curso.
+  if (req.moderacao.curso) {
+    filtroPerguntas.curso = req.moderacao.curso;
+    filtroRespostas.pergunta = { $in: await Pergunta.find({ curso: req.moderacao.curso }).distinct("_id") };
+  }
+
   const [perguntas, respostas] = await Promise.all([
-    Pergunta.find({ estado: "oculta" })
+    Pergunta.find(filtroPerguntas)
       .sort({ ocultadaEm: -1 })
       .limit(LIMITE_OCULTOS)
       .select("titulo texto curso autor ocultadaPor ocultadaEm createdAt")
@@ -215,7 +255,7 @@ async function ocultos(req, res) {
       .populate("autor", CAMPOS_AUTOR_MODERACAO)
       .populate("ocultadaPor", "nome")
       .lean(),
-    Resposta.find({ estado: "oculta" })
+    Resposta.find(filtroRespostas)
       .sort({ ocultadaEm: -1 })
       .limit(LIMITE_OCULTOS)
       .select("texto pergunta autor complementoDe ocultadaPor ocultadaEm createdAt")

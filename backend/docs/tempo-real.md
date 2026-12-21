@@ -91,6 +91,9 @@ Os avisos ficam guardados na base de dados, por isso quem não estava ligado vê
 
 O frontend pode atualizar a fila com estes dados ou voltar a pedir `GET /api/moderacao/fila`.
 
+Os moderadores globais (promovidos pelo script) recebem os eventos de todo o site. Os alunos inscritos
+como moderadores de um curso só recebem os eventos sobre conteúdos desse curso.
+
 ## Deploy
 
 No Render, a API e o Socket.IO ficam no mesmo serviço, porque a Vercel não mantém ligações WebSocket abertas. Em produção, definir `CORS_ORIGIN` com o domínio do frontend na Vercel. A mesma variável aplica-se à API e ao Socket.IO.
