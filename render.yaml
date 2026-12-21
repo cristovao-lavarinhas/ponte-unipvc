@@ -42,6 +42,10 @@ services:
       # Ex.: Ponte UNIPVC <o-teu-email@gmail.com> (tem de estar verificado no Brevo, em Senders).
       - key: EMAIL_REMETENTE
         sync: false
+      # Máximo de moderadores por curso (inscrição automática dos alunos @alunos.ipvc.pt).
+      # Para subir o limite basta mudar o valor no painel do Render; não é preciso novo deploy de código.
+      - key: MAX_MODERADORES_POR_CURSO
+        value: "10"
 
   # Frontend (React + Vite), servido como site estático
   - type: web

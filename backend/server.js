@@ -12,6 +12,11 @@ if (!process.env.JWT_SECRET) {
   process.exit(1);
 }
 
+// Num servidor público, sem CORS_ORIGIN qualquer site podia chamar a API a partir do browser.
+if (process.env.RENDER && !(process.env.CORS_ORIGIN || "").trim()) {
+  console.warn("Aviso: CORS_ORIGIN não está definido; a API aceita pedidos de qualquer origem.");
+}
+
 // A API REST e o Socket.IO partilham o mesmo servidor (e a mesma porta).
 const servidor = http.createServer(app);
 iniciarSocket(servidor);
