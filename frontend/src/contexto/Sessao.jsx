@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import { api, definirToken, SOCKET_URL } from "../api/cliente";
 
@@ -29,6 +29,12 @@ export function SessaoProvider({ children }) {
   const [carregando, setCarregando] = useState(Boolean(token));
   const [socket, setSocket] = useState(null);
   const [ligado, setLigado] = useState(false);
+  // Muda quando as permissões mudam (ex.: inscrição como moderador), para voltar a ligar o socket.
+  const [versaoSocket, setVersaoSocket] = useState(0);
+  const utilizadorRef = useRef(null);
+  useEffect(() => {
+    utilizadorRef.current = utilizador;
+  }, [utilizador]);
 
   definirToken(token);
 
@@ -67,7 +73,7 @@ export function SessaoProvider({ children }) {
       setSocket(null);
       setLigado(false);
     };
-  }, [token, carregando]);
+  }, [token, carregando, versaoSocket]);
 
   const iniciarSessao = useCallback((resposta) => {
     guardarToken(resposta.token);
@@ -103,7 +109,11 @@ export function SessaoProvider({ children }) {
 
   const recarregar = useCallback(async () => {
     if (!token) return;
-    setUtilizador(await api("/api/auth/eu"));
+    const novo = await api("/api/auth/eu");
+    if (Boolean(utilizadorRef.current?.moderaCurso) !== Boolean(novo.moderaCurso)) {
+      setVersaoSocket((v) => v + 1);
+    }
+    setUtilizador(novo);
   }, [token]);
 
   return (

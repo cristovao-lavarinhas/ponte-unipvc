@@ -6,6 +6,7 @@ import { useSessao } from "../contexto/Sessao";
 import { useEvento } from "../api/tempoReal";
 import { Botao, Carregando, Cartao, EstadoVazio, Etiqueta, MensagemErro, classesBotao } from "../componentes/ui";
 import { NOMES_MOTIVOS, plural, tempoRelativo } from "../utils/formatar";
+import { podeModerar, temEmailInstitucional } from "../utils/moderacao";
 
 // Nos URLs da API usa-se o plural.
 const CAMINHO_TIPO = { Pergunta: "perguntas", Resposta: "respostas" };
@@ -370,13 +371,19 @@ export default function Moderacao() {
 
   if (carregando) return <Carregando />;
   if (!utilizador) return <Navigate to="/entrar?voltar=/moderacao" replace />;
-  if (utilizador.papel !== "moderador") {
+  if (!podeModerar(utilizador)) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16">
         <EstadoVazio icone={ShieldOff} titulo="Esta página é só para moderadores">
-          <Link to="/" className={classesBotao("secundario", "mt-2")}>
-            Voltar à página inicial
-          </Link>
+          {temEmailInstitucional(utilizador) ? (
+            <Link to="/moderador" className={classesBotao("primario", "mt-2")}>
+              Inscrever-me como moderador
+            </Link>
+          ) : (
+            <Link to="/" className={classesBotao("secundario", "mt-2")}>
+              Voltar à página inicial
+            </Link>
+          )}
         </EstadoVazio>
       </div>
     );

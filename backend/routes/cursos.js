@@ -1,6 +1,7 @@
 const express = require("express");
 const { listarCursos, obterCurso } = require("../controllers/cursosController");
 const { listarPerguntasDoCurso, criarPergunta } = require("../controllers/perguntasController");
+const moderadores = require("../controllers/moderadoresController");
 const { autenticar, autenticacaoOpcional, exigirEmailVerificado } = require("../middleware/autenticacao");
 const { limitePorUtilizador } = require("../middleware/limites");
 
@@ -170,5 +171,107 @@ router.post(
   }),
   criarPergunta
 );
+
+// Inscrição como moderador: 10 pedidos por utilizador em 15 minutos.
+const limiteModeradores = limitePorUtilizador({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  mensagem: "Demasiados pedidos. Tenta novamente daqui a alguns minutos.",
+});
+
+/**
+ * @openapi
+ * /api/cursos/{slug}/moderadores:
+ *   get:
+ *     tags: [Moderação]
+ *     summary: Vagas de moderador do curso
+ *     description: Número de moderadores inscritos e lugares livres. Não revela quem são.
+ *     parameters:
+ *       - in: path
+ *         name: slug
+ *         required: true
+ *         schema: { type: string, example: engenharia-informatica }
+ *     responses:
+ *       200:
+ *         description: Vagas
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/VagasModerador'
+ *       404:
+ *         $ref: '#/components/responses/NaoEncontrado'
+ *   post:
+ *     tags: [Moderação]
+ *     summary: Inscreve o utilizador atual como moderador do curso
+ *     description: |
+ *       Aprovação automática para contas com email institucional (@alunos.ipvc.pt ou @ipvc.pt)
+ *       confirmado. Um mentor só se pode inscrever no seu curso. Cada conta modera no máximo
+ *       um curso e cada curso tem no máximo `MAX_MODERADORES_POR_CURSO` moderadores (10 por omissão).
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: slug
+ *         required: true
+ *         schema: { type: string, example: engenharia-informatica }
+ *     responses:
+ *       201:
+ *         description: Inscrito
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/VagasModerador'
+ *       401:
+ *         $ref: '#/components/responses/NaoAutenticado'
+ *       403:
+ *         description: Sem email institucional confirmado, ou mentor de outro curso
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Erro'
+ *       404:
+ *         $ref: '#/components/responses/NaoEncontrado'
+ *       409:
+ *         description: Curso cheio, ou a conta já é moderadora
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Erro'
+ *       429:
+ *         $ref: '#/components/responses/DemasiadasTentativas'
+ */
+router.get("/:slug/moderadores", moderadores.vagas);
+router.post("/:slug/moderadores", autenticar, limiteModeradores, moderadores.inscrever);
+
+/**
+ * @openapi
+ * /api/cursos/{slug}/moderadores/eu:
+ *   delete:
+ *     tags: [Moderação]
+ *     summary: Deixa de ser moderador do curso e liberta o lugar
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: slug
+ *         required: true
+ *         schema: { type: string, example: engenharia-informatica }
+ *     responses:
+ *       200:
+ *         description: Inscrição removida
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/VagasModerador'
+ *       401:
+ *         $ref: '#/components/responses/NaoAutenticado'
+ *       404:
+ *         description: Curso inexistente ou o utilizador não modera este curso
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Erro'
+ */
+router.delete("/:slug/moderadores/eu", autenticar, limiteModeradores, moderadores.sair);
 
 module.exports = router;

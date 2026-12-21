@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const { Server } = require("socket.io");
 const Curso = require("../models/Curso");
 const Pergunta = require("../models/Pergunta");
+const Moderador = require("../models/Moderador");
 const { utilizadorDoToken } = require("../middleware/autenticacao");
 const { origensPermitidas } = require("../config/cors");
 const { definirIo, salas } = require("./eventos");
@@ -46,6 +47,7 @@ function iniciarSocket(servidorHttp) {
         papel: utilizador.papel,
         curso: utilizador.curso ? String(utilizador.curso) : null,
         emailVerificado: utilizador.emailVerificado,
+        moderador: await Moderador.eModerador(utilizador),
       };
       next();
     } catch (err) {
@@ -60,7 +62,7 @@ function iniciarSocket(servidorHttp) {
     if (u) {
       socket.join(salas.utilizador(u._id));
       if (u.papel === "mentor" && u.emailVerificado && u.curso) socket.join(salas.mentores(u.curso));
-      if (u.papel === "moderador") socket.join(salas.moderacao);
+      if (u.moderador) socket.join(salas.moderacao);
     }
 
     // Página de um curso: recebe novas perguntas e alterações de votos e respostas.
