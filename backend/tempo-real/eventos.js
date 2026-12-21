@@ -13,7 +13,9 @@ const salas = {
   pergunta: (perguntaId) => `pergunta:${perguntaId}`,
   utilizador: (utilizadorId) => `utilizador:${utilizadorId}`,
   mentores: (cursoId) => `mentores:${cursoId}`,
+  // Moderadores globais recebem tudo; os inscritos num curso só o desse curso.
   moderacao: "moderacao",
+  moderacaoCurso: (cursoId) => `moderacao:${cursoId}`,
 };
 
 function emitir(destinos, evento, dados, { exceto } = {}) {
@@ -95,12 +97,15 @@ function conteudoReposto(tipoAlvo, doc) {
 }
 
 // Fila de moderação ao vivo.
-function denunciaCriada({ tipoAlvo, alvo, motivo }) {
-  emitir([salas.moderacao], "moderacao:nova-denuncia", { tipoAlvo, alvo, motivo, criadaEm: new Date() });
+const salasModeracao = (curso) =>
+  curso ? [salas.moderacao, salas.moderacaoCurso(id(curso))] : [salas.moderacao];
+
+function denunciaCriada({ tipoAlvo, alvo, motivo, curso }) {
+  emitir(salasModeracao(curso), "moderacao:nova-denuncia", { tipoAlvo, alvo, motivo, criadaEm: new Date() });
 }
 
-function moderacaoResolvida({ tipoAlvo, alvo, decisao, estado, denunciasResolvidas }) {
-  emitir([salas.moderacao], "moderacao:resolvida", {
+function moderacaoResolvida({ tipoAlvo, alvo, decisao, estado, denunciasResolvidas, curso }) {
+  emitir(salasModeracao(curso), "moderacao:resolvida", {
     tipoAlvo,
     alvo,
     decisao,

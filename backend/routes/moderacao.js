@@ -1,11 +1,12 @@
 const express = require("express");
 const moderacao = require("../controllers/moderacaoController");
-const { autenticar, exigirPapel } = require("../middleware/autenticacao");
+const { autenticar, exigirModerador } = require("../middleware/autenticacao");
 
 const router = express.Router();
 
-// Todas as rotas de moderação são só para moderadores.
-router.use(autenticar, exigirPapel("moderador"));
+// Todas as rotas de moderação são só para moderadores. Os promovidos pelo script moderam
+// todo o site; os inscritos num curso só veem e decidem sobre conteúdos desse curso (403 nos outros).
+router.use(autenticar, exigirModerador);
 
 /**
  * @openapi

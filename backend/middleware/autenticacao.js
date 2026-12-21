@@ -1,4 +1,5 @@
 const Utilizador = require("../models/Utilizador");
+const Moderador = require("../models/Moderador");
 const { verificarJwt } = require("../utils/jwt");
 
 const SESSAO_INVALIDA = "Sessão inválida ou expirada";
@@ -59,6 +60,15 @@ function exigirPapel(...papeis) {
   };
 }
 
+// Usar depois de autenticar: moderadores promovidos pelo script ou inscritos num curso.
+// Coloca em req.moderacao o âmbito ({ global: true } ou { curso }).
+async function exigirModerador(req, res, next) {
+  const ambito = await Moderador.ambito(req.utilizador);
+  if (!ambito) return res.status(403).json({ erro: "Não tens permissão para esta ação" });
+  req.moderacao = ambito;
+  next();
+}
+
 // Usar depois de autenticar: só contas com email confirmado.
 function exigirEmailVerificado(req, res, next) {
   if (!req.utilizador.emailVerificado) {
@@ -73,6 +83,7 @@ module.exports = {
   autenticar,
   autenticacaoOpcional,
   exigirPapel,
+  exigirModerador,
   exigirEmailVerificado,
   utilizadorDoToken,
 };

@@ -1,6 +1,7 @@
 const Curso = require("../models/Curso");
 const Utilizador = require("../models/Utilizador");
 const CodigoMentor = require("../models/CodigoMentor");
+const Moderador = require("../models/Moderador");
 const { gerarJwt } = require("../utils/jwt");
 const { enviarEmailVerificacao, enviarCodigoMentor } = require("../utils/email");
 const { DOMINIO_INSTITUCIONAL } = require("../utils/constantes");
@@ -26,7 +27,12 @@ function validarPassword(password) {
 
 async function utilizadorParaResposta(utilizador) {
   await utilizador.populate("curso", "nome slug escola");
-  return utilizador.toJSON();
+  const inscricao = await Moderador.findOne({ utilizador: utilizador._id })
+    .select("curso")
+    .populate("curso", "nome slug")
+    .lean();
+  // moderaCurso: curso onde o aluno se inscreveu como moderador (null se não se inscreveu).
+  return { ...utilizador.toJSON(), moderaCurso: inscricao?.curso ?? null };
 }
 
 // POST /api/auth/registo

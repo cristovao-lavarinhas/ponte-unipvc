@@ -109,6 +109,18 @@ const especificacao = swaggerJsdoc({
         },
       },
       schemas: {
+        VagasModerador: {
+          type: "object",
+          properties: {
+            curso: {
+              type: "object",
+              properties: { _id: { type: "string" }, nome: { type: "string" }, slug: { type: "string" } },
+            },
+            limite: { type: "integer", example: 10 },
+            ocupadas: { type: "integer", example: 3 },
+            vagas: { type: "integer", example: 7 },
+          },
+        },
         Utilizador: {
           type: "object",
           properties: {
@@ -129,6 +141,16 @@ const especificacao = swaggerJsdoc({
             },
             anoCurricular: { type: "integer", minimum: 1, maximum: 5, example: 3 },
             emailVerificado: { type: "boolean" },
+            moderaCurso: {
+              type: "object",
+              nullable: true,
+              description: "Curso onde o aluno se inscreveu como moderador",
+              properties: {
+                _id: { type: "string" },
+                nome: { type: "string", example: "Engenharia Informática" },
+                slug: { type: "string", example: "engenharia-informatica" },
+              },
+            },
             cursosSeguidos: { type: "array", items: { type: "string" } },
             createdAt: { type: "string", format: "date-time" },
             updatedAt: { type: "string", format: "date-time" },
