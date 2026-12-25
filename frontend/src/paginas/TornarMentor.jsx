@@ -250,7 +250,7 @@ function AvisoDesenvolvimento({ codigo }) {
   if (!codigo) return null;
   return (
     <p className="rounded-lg border border-dashed border-orange-300 bg-orange-50 px-3 py-2 text-xs text-orange-900">
-      <strong>Protótipo:</strong> os emails não são enviados. O teu código é{" "}
+      <strong>Protótipo:</strong> os emails não são enviados, por isso o código já está preenchido:{" "}
       <strong className="tracking-widest">{codigo}</strong>.
     </p>
   );
@@ -335,7 +335,10 @@ function PassoConta({ dados, alterar, avancar }) {
 }
 
 function PassoVerificacao({ dados, envio, setEnvio, avancar }) {
-  const [digitos, setDigitos] = useState(() => Array(DIGITOS).fill(""));
+  // No protótipo a API devolve o código (os emails são fictícios): as caixas vêm preenchidas.
+  const digitosDe = (resposta) =>
+    /^\d{6}$/.test(resposta?.codigo ?? "") ? resposta.codigo.split("") : Array(DIGITOS).fill("");
+  const [digitos, setDigitos] = useState(() => digitosDe(envio));
   const [regras, setRegras] = useState(false);
   const [rgpd, setRgpd] = useState(false);
   const [erro, setErro] = useState(null);
@@ -353,7 +356,7 @@ function PassoVerificacao({ dados, envio, setEnvio, avancar }) {
     try {
       const resposta = await api("/api/auth/mentor/codigo", { metodo: "POST", corpo: { email: dados.email.trim() } });
       setEnvio(resposta);
-      setDigitos(Array(DIGITOS).fill(""));
+      setDigitos(digitosDe(resposta));
       setAviso("Enviámos um novo código. O anterior deixou de valer.");
     } catch (err) {
       setErro(err.message);
