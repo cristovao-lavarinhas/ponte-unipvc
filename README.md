@@ -18,34 +18,20 @@ Projeto da unidade curricular de Sistemas de Informação em Rede (SIR), 2026/27
 
 Abre o protótipo e escolhe um curso. Podes ver as perguntas, as respostas dos mentores, os temas, as perguntas mais úteis da semana e os números da comunidade.
 
-### 2. Com as contas de demonstração
+### 2. Criar uma conta
 
-Os emails usados no protótipo são fictícios, por isso não recebem a confirmação de email nem o código de 6 dígitos. Para testar as funcionalidades que exigem conta confirmada, usa estas contas (password de todas: `demo1234`):
+Isto é um **protótipo**: os emails são fictícios e não são enviados. A confirmação é simulada no ecrã.
 
-| Conta | Email | O que permite testar |
-|---|---|---|
-| Candidato | `ana@demo.ponte` | Perguntar, votar, seguir perguntas, receber avisos, denunciar |
-| Candidato | `bruno@demo.ponte` | Igual (útil para ver o tempo real entre duas janelas) |
-| Mentor (Engenharia Informática) | `demo.rui@ipvc.pt` | Responder e complementar respostas no seu curso |
-| Mentor (Enfermagem) | `demo.ines@ipvc.pt` | Responder no seu curso (e ver que não pode responder noutros) |
-| Moderador | `moderador@demo.ponte` | Painel de moderação: fila de denúncias, ocultar, manter e repor |
-
-Todos os nomes, contas e conteúdos de demonstração são inventados.
+- **Mentor:** *Quero ser mentor*. Usa um email `@alunos.ipvc.pt` (pode ser inventado, por exemplo `a99999@alunos.ipvc.pt`). O código de 6 dígitos aparece já preenchido; aceita as regras e escolhe o curso e o ano.
+- **Candidato:** *Entrar → Criar conta*, com qualquer email. Carrega em *Confirmar email* no aviso que aparece.
+- **Moderador:** com uma conta `@alunos.ipvc.pt` já confirmada, abre *Ser moderador* e escolhe o curso. A inscrição é automática (sem aprovação), com um máximo de 10 moderadores por curso, e cada moderador só modera o seu curso.
 
 ### 3. Percurso sugerido
 
-1. Entra como **Ana**, abre *Engenharia Informática* e faz uma pergunta.
-2. Numa janela privada, entra como **Rui** (mentor) e responde. A resposta aparece na janela da Ana sem recarregar, e ela recebe um aviso no sino.
-3. Como Ana, vota na resposta e denuncia um conteúdo.
-4. Entra como **moderador** e decide a denúncia em *Moderação*.
-
-### 4. Registo de contas novas
-
-- **Candidato:** *Entrar → Criar conta*. A conta fica criada, mas até confirmar o email só pode ler.
-- **Mentor:** *Quero ser mentor*. Exige um email `@alunos.ipvc.pt` ou `@ipvc.pt` e um código de 6 dígitos enviado para esse email.
-- **Moderador:** *Ser moderador*. Qualquer aluno com o email `@alunos.ipvc.pt` confirmado inscreve-se e fica logo moderador do seu curso, sem aprovação. O limite é de 10 moderadores por curso.
-
-Com emails fictícios estes registos não se conseguem concluir. Para isso servem as contas de demonstração.
+1. Cria uma conta de **candidato**, abre *Engenharia Informática* e faz uma pergunta.
+2. Numa janela privada, cria uma conta de **mentor** de Engenharia Informática e responde. A resposta aparece na janela do candidato sem recarregar, e ele recebe um aviso no sino.
+3. Como candidato, vota na resposta e denuncia um conteúdo.
+4. Como mentor (email `@alunos.ipvc.pt`), inscreve-te em *Ser moderador* e decide a denúncia em *Moderação*.
 
 ## Funcionalidades
 
@@ -62,7 +48,7 @@ Com emails fictícios estes registos não se conseguem concluir. Para isso serve
 
 ## Limitações conhecidas
 
-- **Emails fictícios:** a confirmação de email e o código de mentor não chegam a ninguém. Usa as contas de demonstração.
+- **Emails fictícios:** nenhum email é enviado; o link de confirmação e o código de 6 dígitos são mostrados no ecrã. Por isso, nesta versão qualquer pessoa consegue "confirmar" qualquer email. Antes de abrir a alunos reais, a verificação por email tem de ser ativada (`MOSTRAR_LINK_VERIFICACAO=false`).
 - **Sessões ao vivo:** a página existe, mas a funcionalidade ainda está em desenvolvimento.
 - **Lista de cursos incompleta:** só tem 7 cursos confirmados. Falta completá-la a partir da lista oficial do concurso 2026/27.
 - **Arranque lento:** a API adormece no plano gratuito do Render (ver acima).
