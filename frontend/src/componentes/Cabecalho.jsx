@@ -42,7 +42,7 @@ function AvisoConfirmarEmail({ papel }) {
         {estado === "enviado" && <span className="font-semibold">Link enviado.</span>}
         {estado?.link && (
           <a href={estado.link} className="font-semibold underline underline-offset-2">
-            Abrir link de confirmação (modo de desenvolvimento)
+            Abrir link de confirmação (protótipo)
           </a>
         )}
         {estado?.erro && <span className="font-semibold">{estado.erro}</span>}

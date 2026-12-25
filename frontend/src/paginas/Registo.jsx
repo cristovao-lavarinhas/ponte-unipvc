@@ -21,7 +21,7 @@ function ConfirmarEmail({ email, link, enviado, voltar }) {
       </p>
       {link && (
         <div className="mt-5 rounded-xl border border-dashed border-orange-300 bg-orange-50 p-4 text-left text-sm text-orange-900">
-          <p className="font-semibold">Modo de desenvolvimento</p>
+          <p className="font-semibold">Protótipo</p>
           <p className="mt-1">O envio de emails ainda não está ativo. Usa este link para confirmar:</p>
           <a href={link} className="mt-2 block break-all font-semibold text-blue-700 underline">
             Confirmar email
