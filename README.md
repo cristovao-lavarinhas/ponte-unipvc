@@ -111,6 +111,5 @@ Testes da API: `cd backend && npm test` (usa uma base de dados própria, `ponte-
 
 ## Grupo G18
 
-- NOME COMPLETO (representante)
-- NOME COMPLETO
-- NOME COMPLETO
+- João Figueira (representante)
+- Cristóvão Lavarinhas
