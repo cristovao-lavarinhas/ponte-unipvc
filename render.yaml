@@ -33,9 +33,12 @@ services:
         sync: false
       - key: CORS_ORIGIN
         sync: false
-      # Em produção tem de ser false: com true qualquer pessoa confirma um email que não é seu.
+      # PROTÓTIPO: os emails dos utilizadores de teste são fictícios, por isso o código de 6 dígitos
+      # e o link de confirmação aparecem no ecrã em vez de seguirem por email.
+      # Antes de abrir a app a alunos reais tem de passar a "false": com "true" qualquer pessoa
+      # confirma um email que não é seu (e, com isso, pode inscrever-se como moderador).
       - key: MOSTRAR_LINK_VERIFICACAO
-        value: "false"
+        value: "true"
       # Emails pela API do Brevo: o plano gratuito do Render bloqueia as portas de SMTP.
       - key: BREVO_API_KEY
         sync: false

@@ -250,7 +250,7 @@ function AvisoDesenvolvimento({ codigo }) {
   if (!codigo) return null;
   return (
     <p className="rounded-lg border border-dashed border-orange-300 bg-orange-50 px-3 py-2 text-xs text-orange-900">
-      <strong>Modo de desenvolvimento:</strong> o envio de emails não está ativo. O teu código é{" "}
+      <strong>Protótipo:</strong> os emails não são enviados. O teu código é{" "}
       <strong className="tracking-widest">{codigo}</strong>.
     </p>
   );
