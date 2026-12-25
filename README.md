@@ -24,14 +24,12 @@ Isto é um **protótipo**: os emails são fictícios e não são enviados. A con
 
 - **Mentor:** *Quero ser mentor*. Usa um email `@alunos.ipvc.pt` (pode ser inventado, por exemplo `a99999@alunos.ipvc.pt`). O código de 6 dígitos aparece já preenchido; aceita as regras e escolhe o curso e o ano.
 - **Candidato:** *Entrar → Criar conta*, com qualquer email. Carrega em *Confirmar email* no aviso que aparece.
-- **Moderador:** com uma conta `@alunos.ipvc.pt` já confirmada, abre *Ser moderador* e escolhe o curso. A inscrição é automática (sem aprovação), com um máximo de 10 moderadores por curso, e cada moderador só modera o seu curso.
 
 ### 3. Percurso sugerido
 
 1. Cria uma conta de **candidato**, abre *Engenharia Informática* e faz uma pergunta.
 2. Numa janela privada, cria uma conta de **mentor** de Engenharia Informática e responde. A resposta aparece na janela do candidato sem recarregar, e ele recebe um aviso no sino.
-3. Como candidato, vota na resposta e denuncia um conteúdo.
-4. Como mentor (email `@alunos.ipvc.pt`), inscreve-te em *Ser moderador* e decide a denúncia em *Moderação*.
+3. Como candidato, vota na resposta e segue a pergunta.
 
 ## Funcionalidades
 
@@ -40,8 +38,8 @@ Isto é um **protótipo**: os emails são fictícios e não são enviados. A con
 - **Respostas de mentores verificados**: só alunos com email institucional confirmado respondem, e só no seu curso. Outros mentores podem acrescentar complementos.
 - **Votos** em perguntas e respostas, e destaque das perguntas mais úteis da semana.
 - **Seguir perguntas** e **avisos** (sino) quando há respostas novas.
-- **Tempo real** (Socket.IO): novas perguntas, respostas, votos e decisões de moderação aparecem sem recarregar a página.
-- **Denúncias e moderação**: fila de denúncias agrupada por conteúdo, com as decisões ocultar, manter e repor. Os moderadores inscritos só moderam o seu curso.
+- **Tempo real** (Socket.IO): novas perguntas, respostas e votos aparecem sem recarregar a página.
+- **Denúncias**: quem tem conta confirmada pode denunciar perguntas e respostas (spam, conteúdo ofensivo, dados pessoais, informação falsa).
 - **Segurança**: passwords com bcrypt, sessões com JWT, limite de tentativas no login e nos códigos, código de 6 dígitos com expiração (10 minutos) e máximo de 5 tentativas, permissões por papel.
 - **Tema claro e escuro**, adaptado a telemóvel.
 - **API REST documentada** em OpenAPI/Swagger.
